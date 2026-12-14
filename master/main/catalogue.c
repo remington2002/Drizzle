@@ -146,6 +146,9 @@ static char *chaine_ou_null(const cJSON *item, const char *cle)
 
 static bool decoder(const char *texte, size_t longueur)
 {
+    /* Fenetre de quelques millisecondes : rien d'autre ne s'alloue pendant
+       l'analyse, donc l'ecart mesure vraiment le cout du catalogue en RAM. */
+    size_t ram_avant = esp_get_free_heap_size();
     cJSON *racine = cJSON_ParseWithLength(texte, longueur);
     if (racine == NULL) {
         ESP_LOGE(TAG, "JSON invalide");
@@ -298,7 +301,9 @@ static bool decoder(const char *texte, size_t longueur)
         cJSON_Delete(ancien_arbre);
     }
 
-    ESP_LOGI(TAG, "catalogue charge : %u especes, version %u", s_nb, (unsigned)s_version);
+    ESP_LOGI(TAG, "catalogue charge : %u especes, version %u, %d o de RAM",
+             s_nb, (unsigned)s_version,
+             (int)(ram_avant - esp_get_free_heap_size()));
     /* Rien ici : au demarrage le maitre relit la liste embarquee, ce n'est pas
        un evenement. Le journal ne parle que d'un catalogue telecharge, dans
        tache_rafraichir(). */

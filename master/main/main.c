@@ -161,6 +161,12 @@ void app_main(void)
         /* Le catalogue se charge en tache : le demarrage n'attend pas GitHub,
            et le repli flash fonctionne deja hors ligne. */
         catalogue_demarrer();
+        /* Combien coute le catalogue ? On le mesure au lieu de le supposer :
+           l'empreinte flash est visible dans le binaire, l'empreinte RAM ne
+           l'est pas, et c'est elle qui compte sur une puce a 512 Ko. */
+        ESP_LOGI(TAG, "RAM libre apres catalogue : %u o (minimum atteint : %u o)",
+                 (unsigned)esp_get_free_heap_size(),
+                 (unsigned)esp_get_minimum_free_heap_size());
     } else {
         /* Le maître peut tourner sans Wi-Fi : le broker et l'UI fonctionnent
            en local, et la supervision retentera. Il perd en revanche la
