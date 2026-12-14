@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "bouton.h"
+#include "led.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -28,6 +29,9 @@ void appairage_ouvrir_fenetre(void)
     s_fenetre_fin_ms = maintenant_ms() + (int64_t)APPAIRAGE_FENETRE_S * 1000;
     ESP_LOGW(TAG, "fenetre d'appairage ouverte %d s : appuyez sur le bouton du pot",
              APPAIRAGE_FENETRE_S);
+    /* Les deux minutes sont invisibles autrement : sans signal lumineux,
+       l'utilisateur appuie, ne voit rien et croit le boitier mort. */
+    led_etat(LED_APPAIRAGE);
 }
 
 bool appairage_fenetre_ouverte(void)
@@ -38,6 +42,7 @@ bool appairage_fenetre_ouverte(void)
     if (maintenant_ms() >= s_fenetre_fin_ms) {
         s_fenetre_fin_ms = 0;
         ESP_LOGI(TAG, "fenetre d'appairage expiree");
+        led_etat(LED_ETEINTE);
         return false;
     }
     return true;
@@ -55,6 +60,7 @@ int appairage_secondes_restantes(void)
 void appairage_fermer_fenetre(void)
 {
     s_fenetre_fin_ms = 0;
+    led_etat(LED_ETEINTE);
 }
 
 /* Tache de fond : attend un appui LONG sur le bouton du maitre et ouvre la

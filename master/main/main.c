@@ -12,6 +12,7 @@
 #include "catalogue.h"
 #include "secrets.h"
 #include "appairage.h"
+#include "led.h"
 #include "pots.h"
 #include "esp_system.h"
 #include "wifi_sta.h"
@@ -76,6 +77,13 @@ void app_main(void)
        besoin, et un boitier neuf doit creer son mot de passe MQTT avant de
        partir en mode configuration. */
     secrets_demarrer();
+
+    /* LED d'etat : elle ne sert a rien avant, mais elle ne coute rien et elle
+       est le seul temoin visible du boitier. Elle s'allume sur les evenements
+       (fenetre d'appairage, succes, refus). */
+    if (led_demarrer() != ESP_OK) {
+        ESP_LOGW(TAG, "LED d'etat indisponible, le reste fonctionne");
+    }
 
     /* Bouton : plus d'appui long au demarrage (il effacait le Wi-Fi sans
        confirmation, alors que reconfigurer par le portail fait la meme chose

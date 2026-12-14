@@ -31,6 +31,12 @@
  *  Plus long, l'utilisateur a appuye deux fois par hasard, pas exprès. */
 #define BOUTON_ENTRE_APPUIS_MS  600
 
+/** Duree au-dela de laquelle un appui n'est plus "court" et ne peut donc plus
+ *  faire partie d'un double appui. Sans cette borne, un appui long de 3 s
+ *  etait compte comme premier appui, puis le doigt encore pose comme second :
+ *  un geste d'appairage declenchait le portail. */
+#define BOUTON_APPUI_MAX_MS     800
+
 /** Configure la broche du bouton en entree avec tirage interne.
     Sur ces cartes BOOT est actif a l'etat bas. */
 esp_err_t bouton_init(void);

@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include "esp_log.h"
 #include "appairage.h"
+#include "led.h"
 #include "secrets.h"
 #include "esp_err.h"
 #include "esp_http_server.h"
@@ -329,6 +330,9 @@ static esp_err_t api_appairage(httpd_req_t *req)
 {
     if (!appairage_fenetre_ouverte()) {
         ESP_LOGW(TAG, "appairage refuse : fenetre fermee");
+        /* Rouge mais discret : le refus est volontairement muet pour le pot,
+           pas pour l'utilisateur qui vient d'appuyer sur les deux boutons. */
+        led_etat_bref(LED_REFUS, LED_ETEINTE);
         httpd_resp_set_status(req, "403 Forbidden");
         return httpd_resp_sendstr(req, "{\"ok\":false}");
     }
@@ -359,6 +363,9 @@ static esp_err_t api_appairage(httpd_req_t *req)
 
     ESP_LOGW(TAG, "pot apparie (fenetre ouverte, %d s restantes)",
              appairage_secondes_restantes());
+    /* Vert, puis retour au bleu : la fenetre reste ouverte pour les autres
+       pots, et l'utilisateur doit pouvoir le voir. */
+    led_etat_bref(LED_SUCCES, LED_APPAIRAGE);
     return httpd_resp_sendstr(req, reponse);
 }
 

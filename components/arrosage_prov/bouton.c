@@ -42,12 +42,22 @@ bool bouton_appuye(void)
 /* Mesure un appui : attend le relachement et retourne sa duree en ms.
    Bloque tant que le doigt reste pose, mais borne par un plafond : un bouton
    coince ou casse ne doit pas figer le boitier indefiniment. */
+/* Plafond : la mesure s'arrete la, mais l'appui peut continuer. Le drapeau
+   ci-dessous le dit, et c'est capital : sans lui, un appui long de 3,6 s etait
+   mesure 3000 ms, puis le doigt ENCORE POSE etait pris pour un second appui
+   de 600 ms. Resultat, un appui long etait lu comme un double appui : le
+   maitre forcait le portail et quittait le reseau au lieu d'ouvrir la fenetre
+   d'appairage. */
+static bool s_appui_plafonne = false;
+
 static int64_t mesurer_appui(int plafond_ms)
 {
     int64_t debut = maintenant_ms();
+    s_appui_plafonne = false;
     while (bouton_appuye()) {
         if ((maintenant_ms() - debut) >= plafond_ms) {
             ESP_LOGW(TAG, "appui interminable : bouton coince ?");
+            s_appui_plafonne = true;
             break;
         }
         vTaskDelay(pdMS_TO_TICKS(PERIODE_MS));
@@ -76,7 +86,17 @@ bool bouton_attendre_double(int delai_max_ms)
             continue;
         }
 
-        int64_t d1 = mesurer_appui(3000);
+        int64_t d1 = mesurer_appui(BOUTON_APPUI_MAX_MS);
+        if (s_appui_plafonne) {
+            /* C'est un appui LONG (fenetre d'appairage), pas un double. On
+               laisse l'autre tache le traiter et on attend le relachement. */
+            ESP_LOGI(TAG, "appui de %lld ms : trop long pour un double, trop court pour un appairage",
+                     (long long)d1);
+            while (bouton_appuye()) {
+                vTaskDelay(pdMS_TO_TICKS(PERIODE_MS));
+            }
+            continue;
+        }
         if (d1 < BOUTON_APPUI_MIN_MS) {
             /* Trop bref : rebond de contact. On repart, sans compter. */
             continue;
@@ -93,7 +113,15 @@ bool bouton_attendre_double(int delai_max_ms)
             continue;
         }
 
-        int64_t d2 = mesurer_appui(3000);
+        int64_t d2 = mesurer_appui(BOUTON_APPUI_MAX_MS);
+        if (s_appui_plafonne) {
+            /* Deuxieme appui tenu trop longtemps : ce n'est pas un double. */
+            ESP_LOGI(TAG, "second appui trop long : pas un double");
+            while (bouton_appuye()) {
+                vTaskDelay(pdMS_TO_TICKS(PERIODE_MS));
+            }
+            continue;
+        }
         if (d2 < BOUTON_APPUI_MIN_MS) {
             continue;
         }
