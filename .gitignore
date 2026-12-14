@@ -23,3 +23,5 @@ secrets.h
 tests/host/build_msvc/
 *.obj
 *.exe
+# binaires de release (regenerables, et trop gros pour un depot de code)
+build_release/
