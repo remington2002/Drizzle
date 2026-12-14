@@ -50,6 +50,11 @@ testable pour de vrai.
   règleraient les deux.
 - OTA : la vérification existe, l'installation signée n'est pas écrite.
 - Les nœuds ne dorment pas encore (publication toutes les 2 s).
+- **Changer le Wi-Fi du maître orpheline les pots** : ils gardent l'ancien
+  réseau en mémoire et n'ont aucun moyen de l'apprendre. Correctif prévu : le
+  maître annonce les nouveaux identifiants par MQTT avant de basculer, chaque
+  pot les essaie avec retour arrière automatique, et le maître n'écrase son
+  propre Wi-Fi qu'après confirmation.
 
 ## Ce qu'il ne faut pas faire
 

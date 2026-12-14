@@ -256,8 +256,12 @@
 
       <div class="regl">
         <h3>📶 Réseau</h3>
-        <p class="aide">Changer de Wi-Fi coupe la liaison jusqu'au redémarrage :
-          les pots restent appairés, mais il faudra les laisser se reconnecter.</p>
+        <!-- Dire la verite plutot qu'un espoir : un pot n'a aucun moyen
+             d'apprendre le nouveau reseau tout seul, il faut le reprendre. -->
+        <p class="aide">Changer de Wi-Fi redémarre le boîtier sur le nouveau
+          réseau. Les pots, eux, gardent l'ancien en mémoire : ils
+          continueront d'arroser seuls, mais deviendront invisibles et
+          devront être repris un par un (port série).</p>
         <div class="ligne"><span class="aide">connecté à</span>
           <span class="valeur" id="net-ssid">—</span></div>
         <div class="ligne"><span class="aide">adresse</span>
