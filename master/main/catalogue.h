@@ -27,6 +27,45 @@ typedef struct {
     uint8_t     id;
 } espece_resultat_t;
 
+/**
+ * Fiche complete d'une espece.
+ *
+ * Les champs de presentation (famille, categorie, rusticite, sol, feuillage,
+ * floraison, origine, description, source) sont OPTIONNELS : un catalogue qui
+ * ne les fournit pas reste valide, et l'interface n'affiche que ce qu'elle a.
+ * C'est deliberé : on ne veut pas inventer une rusticite pour remplir une
+ * case vide.
+ *
+ * `source` est l'URL de la fiche d'origine quand les donnees viennent d'un
+ * site exterieur : l'attribution n'est pas optionnelle.
+ */
+typedef struct {
+    uint8_t     id;
+    const char *nom;
+    const char *libelle;
+    const char *profil;      /* besoin en eau */
+    const char *lumiere;     /* exposition */
+    const char *conseil;
+    const char *famille;
+    const char *categorie;   /* type botanique : vivace, succulente... */
+    const char *rusticite;
+    const char *sol;
+    const char *feuillage;
+    const char *floraison;
+    const char *origine;
+    const char *description;
+    const char *source;
+    uint16_t    seuil_arrosage;
+    uint16_t    seuil_arret;
+    bool        craint_sur_arrosage;
+} espece_fiche_t;
+
+/** Fiche complete, ou NULL si l'identifiant est inconnu.
+ *
+ *  Les chaines appartiennent au catalogue : elles restent valides tant que le
+ *  catalogue n'est pas remplace. L'appelant ne les libere jamais. */
+const espece_fiche_t *catalogue_fiche_ptr(uint8_t id);
+
 /** Charge le catalogue : tente le rafraichissement depuis GitHub, retombe
  *  sur la copie en flash, puis sur la table compilee. Jamais d'echec qui
  *  laisserait le catalogue vide.

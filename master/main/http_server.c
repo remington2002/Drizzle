@@ -1,6 +1,8 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include <stdlib.h>
+#include "cJSON.h"
 #include "esp_log.h"
 #include "appairage.h"
 #include "led.h"
@@ -221,7 +223,7 @@ static esp_err_t api_especes(httpd_req_t *req)
 
     /* Le texte cherche vient de l'URL : borne et nettoye avant usage. Les
        guillemets et antislashs casseraient le JSON de reponse. */
-    char query[192];
+    char query[192] = { 0 };   /* vide si l'URL n'a pas de requete */
     char q[64] = { 0 };
     if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK) {
         if (httpd_query_key_value(query, "q", q, sizeof(q)) != ESP_OK) {
@@ -244,7 +246,13 @@ static esp_err_t api_especes(httpd_req_t *req)
        TLS donnerait une impression de panne, et un navigateur abandonnerait
        avant la fin. */
     bool en_maj = false;
-    if (catalogue_perime()) {
+    /* « maj=1 » force le rafraichissement malgre la copie encore fraiche.
+       Sert quand le catalogue vient d'etre mis a jour en amont et qu'on ne
+       veut pas attendre 24 h -- et a tester ce chemin sans effacer la flash. */
+    char forc[4] = { 0 };
+    bool forcer = (httpd_query_key_value(query, "maj", forc, sizeof(forc)) == ESP_OK &&
+                   forc[0] == '1');
+    if (forcer || catalogue_perime()) {
         en_maj = (catalogue_rafraichir() == ESP_OK);
     }
 
@@ -284,28 +292,54 @@ static esp_err_t api_espece_fiche(httpd_req_t *req)
     }
 
     int id = atoi(id_txt);
-    const char *nom = NULL, *libelle = NULL, *profil = NULL, *lumiere = NULL, *conseil = NULL;
-    uint16_t a = 0, b = 0;
-    bool craint = false;
-
-    if (id < 0 || id > 255 ||
-        catalogue_fiche((uint8_t)id, &nom, &libelle, &profil, &lumiere,
-                        &a, &b, &craint, &conseil) != ESP_OK) {
+    const espece_fiche_t *f = (id < 0 || id > 255) ? NULL : catalogue_fiche_ptr((uint8_t)id);
+    if (f == NULL) {
         httpd_resp_set_status(req, "404 Not Found");
         return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"espece inconnue\"}");
     }
 
-    static char json[1024];
-    snprintf(json, sizeof(json),
-             "{\"id\":%d,\"nom\":\"%s\",\"libelle\":\"%s\",\"profil\":\"%s\","
-             "\"lumiere\":\"%s\",\"seuil_arrosage\":%u,\"seuil_arret\":%u,"
-             "\"craint_sur_arrosage\":%s,\"conseil\":\"%s\"}",
-             id, nom, libelle, profil, lumiere,
-             (unsigned)a, (unsigned)b, craint ? "true" : "false", conseil);
+    /* Construction par cJSON plutot que snprintf : un conseil contenant un
+       guillemet casserait un JSON fabrique a la main, et l'interface
+       afficherait une page vide sans explication. */
+    cJSON *o = cJSON_CreateObject();
+    if (o == NULL) {
+        httpd_resp_set_status(req, "500 Internal Server Error");
+        return httpd_resp_sendstr(req, "{\"ok\":false}");
+    }
+    cJSON_AddNumberToObject(o, "id", f->id);
+    cJSON_AddStringToObject(o, "nom", f->nom ? f->nom : "");
+    cJSON_AddStringToObject(o, "libelle", f->libelle ? f->libelle : "");
+    cJSON_AddStringToObject(o, "profil", f->profil ? f->profil : "");
+    cJSON_AddStringToObject(o, "lumiere", f->lumiere ? f->lumiere : "");
+    cJSON_AddNumberToObject(o, "seuil_arrosage", f->seuil_arrosage);
+    cJSON_AddNumberToObject(o, "seuil_arret", f->seuil_arret);
+    cJSON_AddBoolToObject(o, "craint_sur_arrosage", f->craint_sur_arrosage);
+    cJSON_AddStringToObject(o, "conseil", f->conseil ? f->conseil : "");
+
+    /* Presentation : seulement ce que le catalogue fournit. Une ligne vide
+       vaut mieux absente qu'inventee. */
+    if (f->famille)     cJSON_AddStringToObject(o, "famille", f->famille);
+    if (f->categorie)   cJSON_AddStringToObject(o, "categorie", f->categorie);
+    if (f->rusticite)   cJSON_AddStringToObject(o, "rusticite", f->rusticite);
+    if (f->sol)         cJSON_AddStringToObject(o, "sol", f->sol);
+    if (f->feuillage)   cJSON_AddStringToObject(o, "feuillage", f->feuillage);
+    if (f->floraison)   cJSON_AddStringToObject(o, "floraison", f->floraison);
+    if (f->origine)     cJSON_AddStringToObject(o, "origine", f->origine);
+    if (f->description) cJSON_AddStringToObject(o, "description", f->description);
+    if (f->source)      cJSON_AddStringToObject(o, "source", f->source);
+
+    char *txt = cJSON_PrintUnformatted(o);
+    cJSON_Delete(o);
+    if (txt == NULL) {
+        httpd_resp_set_status(req, "500 Internal Server Error");
+        return httpd_resp_sendstr(req, "{\"ok\":false}");
+    }
 
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
-    return httpd_resp_sendstr(req, json);
+    esp_err_t err = httpd_resp_sendstr(req, txt);
+    cJSON_free(txt);
+    return err;
 }
 
 /* Affecte une espece a un pot. C'est la SEULE action que le client doit faire :

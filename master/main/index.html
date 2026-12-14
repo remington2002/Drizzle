@@ -74,6 +74,11 @@
   .fiche .fl.warn b{color:#b4552a}
   .fiche .conseil{margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--line);
                   line-height:1.45;color:var(--muted)}
+  /* Description et attribution : texte, pas des champs. */
+  .fiche .desc{margin:8px 0 0;line-height:1.45;color:var(--muted)}
+  .fiche .src{margin:6px 0 0;font-size:11px;color:var(--muted)}
+  .fiche .src a{color:inherit}
+  .fiche .fl .ic{width:18px;display:inline-block;font-size:12px}
   /* Panneau de recherche de plante. */
   .rech{margin-top:16px;padding:14px;border-radius:12px;background:var(--card);
         border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.06)}
@@ -414,14 +419,33 @@ function selecteurEspece(p) {
   let fiche = '';
   if (courant !== '' && p.fiche) {
     const e = p.fiche;
+    /* Grille de caracteristiques, dans l'esprit des fiches botaniques. Les
+       lignes dont la valeur manque sont OMISES : un catalogue qui ne renseigne
+       pas la rusticite ne doit pas afficher "rusticite : -". */
+    const lignes = [
+      ['💧', 'Arrosage', e.seuil_arrosage + ' % → ' + e.seuil_arret + ' %'],
+      ['🚿', 'Besoin en eau', e.profil],
+      ['☀️', 'Exposition', e.lumiere],
+      ['🧬', 'Famille', e.famille],
+      ['🌿', 'Type', e.categorie],
+      ['❄️', 'Rusticité', e.rusticite],
+      ['🪨', 'Sol', e.sol],
+      ['🍃', 'Feuillage', e.feuillage],
+      ['🌸', 'Floraison', e.floraison],
+      ['🌍', 'Origine', e.origine],
+    ];
     fiche = '<div class="fiche">' +
-      '<div class="fl"><span>Arrosage</span><b>' + e.seuil_arrosage + ' % → ' +
-        e.seuil_arret + ' %</b></div>' +
-      '<div class="fl"><span>Besoin en eau</span><b>' + echapper(e.profil) + '</b></div>' +
-      '<div class="fl"><span>Lumière</span><b>' + echapper(e.lumiere) + '</b></div>' +
+      lignes.filter(l => l[2] !== undefined && l[2] !== null && l[2] !== '')
+        .map(l => '<div class="fl"><span><span class="ic">' + l[0] + '</span>' +
+                  echapper(l[1]) + '</span><b>' + echapper(String(l[2])) + '</b></div>')
+        .join('') +
       (e.craint_sur_arrosage
-        ? '<div class="fl warn"><span>Craint</span><b>l\'excès d\'eau</b></div>' : '') +
-      '<p class="conseil">' + echapper(e.conseil) + '</p>' +
+        ? '<div class="fl warn"><span><span class="ic">⚠️</span>Craint</span>' +
+          '<b>l\'excès d\'eau</b></div>' : '') +
+      (e.description ? '<p class="desc">' + echapper(e.description) + '</p>' : '') +
+      (e.conseil ? '<p class="conseil">' + echapper(e.conseil) + '</p>' : '') +
+      (e.source ? '<p class="src">Données : <a href="' + echapper(e.source) +
+        '" target="_blank" rel="noopener">Conservation Nature</a></p>' : '') +
     '</div>';
   }
 
