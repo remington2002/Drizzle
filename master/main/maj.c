@@ -12,6 +12,7 @@
 #include "version.h"
 #include "maj.h"
 #include "reglages.h"
+#include "journal.h"
 
 static const char *TAG = "maj";
 
@@ -143,6 +144,7 @@ static bool verifier_une_fois(const char *depot)
     if (c == MAJ_PLUS_RECENTE) {
         snprintf(s_version_dispo, sizeof(s_version_dispo), "%s", tag);
         ESP_LOGI(TAG, "mise a jour disponible : %s", tag);
+        journal_noter("version %s disponible (installee : %s)", tag, ARROSAGE_VERSION);
     } else if (c == MAJ_PLUS_ANCIENNE) {
         ESP_LOGW(TAG, "GitHub publie une version plus ancienne (%s) : ignoree", tag);
     } else {

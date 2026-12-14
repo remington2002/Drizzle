@@ -24,6 +24,12 @@ static void cb_synchro(struct timeval *tv)
 
 esp_err_t horloge_demarrer(void)
 {
+    /* Sans TZ, localtime() rend de l'UTC : le journal afficherait 15 h quand
+       il est 16 h, et l'utilisateur croirait a une panne d'horloge. Le v1 est
+       francais ; un kit vendu ailleurs demandera un fuseau en reglage. */
+    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    tzset();
+
     /* Un boitier qui redemarre apres une coupure repart de 1970 : il faut soit
        le reseau, soit un RTC sauvegarde. Sans heure, un horodatage n'a aucune
        valeur -- on prefere ne rien afficher plutot qu'une date fausse. */

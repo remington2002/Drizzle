@@ -1,5 +1,7 @@
 #include "catalogue.h"
 
+#include "journal.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -282,6 +284,7 @@ static bool decoder(const char *texte, size_t longueur)
     bool ancien_possede = (s_origine != NULL && strcmp(s_origine, "compile") != 0);
     s_buffer = (char *)texte;
     s_arbre = racine;
+    uint32_t version_precedente = s_version;
     free(s_fiches);
     s_fiches = tmp;
     s_nb = k;
@@ -296,6 +299,10 @@ static bool decoder(const char *texte, size_t longueur)
     }
 
     ESP_LOGI(TAG, "catalogue charge : %u especes, version %u", s_nb, (unsigned)s_version);
+    /* Rien ici : au demarrage le maitre relit la liste embarquee, ce n'est pas
+       un evenement. Le journal ne parle que d'un catalogue telecharge, dans
+       tache_rafraichir(). */
+    (void)version_precedente;
     ok = true;
 
 fin:
@@ -572,6 +579,8 @@ static void tache_rafraichir(void *arg)
     ESP_LOGI(TAG, "rafraichissement depuis GitHub...");
     esp_err_t err = telecharger();
     if (err == ESP_OK) {
+        journal_noter("catalogue telecharge : v%u, %u especes",
+                      (unsigned)catalogue_version(), (unsigned)catalogue_nombre());
         ESP_LOGI(TAG, "catalogue a jour");
     } else {
         ESP_LOGW(TAG, "catalogue inchange (GitHub injoignable ou fichier invalide)");

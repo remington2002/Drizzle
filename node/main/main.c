@@ -67,16 +67,42 @@ static void tache_lien(void *arg)
 {
     (void)arg;
     int echecs = 0;
+    int tours_sans_adresse = 0;
 
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(15000));
         if (mqtt_noeud_connecte()) {
             echecs = 0;
+            tours_sans_adresse = 0;
             continue;
         }
+
+        /* Aucune adresse trouvee au demarrage : le maitre n'etait pas la.
+           Ce cas est banal -- une coupure de courant rallume les deux
+           boitiers dans un ordre quelconque. Sans cette nouvelle recherche,
+           le pot restait muet jusqu'a sa propre coupure suivante, alors que
+           le maitre etait revenu depuis longtemps. Une tentative toutes les
+           5 min : chercher plus souvent ne ferait que reveiller la radio. */
         if (!s_adresse_verifiee) {
-            continue;   /* rien a corriger : on ne sait meme pas ou est le maitre */
+            if (++tours_sans_adresse < 20) {
+                continue;
+            }
+            tours_sans_adresse = 0;
+            char hote[16] = {0};
+            if (decouverte_maitre(hote, sizeof hote) == ESP_OK) {
+                ESP_LOGW(TAG, "maitre apparu depuis le demarrage : %s", hote);
+                s_adresse_verifiee = true;
+                echecs = 0;
+                esp_err_t merr = mqtt_noeud_demarrer(hote);
+                if (merr != ESP_OK) {
+                    ESP_LOGW(TAG, "MQTT indisponible : %s", esp_err_to_name(merr));
+                }
+            } else {
+                ESP_LOGW(TAG, "toujours aucun maitre : nouvelle tentative dans 5 min");
+            }
+            continue;
         }
+
         if (++echecs < 4) {
             continue;   /* 60 s de silence avant de conclure */
         }

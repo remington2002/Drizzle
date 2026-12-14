@@ -90,11 +90,18 @@ Les valeurs d'exemple assumées sont `192.168.1.100` (maître), `192.168.4.1`
 
 ## État courant
 
-- 2026-12-13 : projet créé, conception + mockup + plan 10 tâches validés.
-  Tâches 1–3 faites (squelette IDF, config NVS, auth HMAC — 25 tests host + RFC 4231).
-- **Task 4 (capteur) démarrée** : chaîne ADC validée sur matériel réel. Sonde Octopus
-  EF04027 branchée et lue. Câblage réel et pièges de la carte : `docs/cablage-valide.md`.
-  Reste : mesurer dans la terre et calibrer 2 points.
+`ETAT.md` fait foi pour l'avancement (une page, mise à jour à chaque étape).
+
+- Maître : portail Wi-Fi, broker, interface (Mes pots / Journal / Réglages),
+  appairage, découverte réseau, journal persistant — vérifiés sur la carte.
+- Pot : mesure, publication MQTT, appairage, LED, redécouverte du maître après
+  redémarrage de celui-ci — vérifiés sur la carte.
+- Reste : pompe (MOSFET en commande), calibration 2 points dans la terre.
+
+Sonde : celle en main (Elecfreaks EF04027) est **résistive** — elle s'oxyde et
+sa mesure dérive. Remplacer par une capacitive (DFRobot SEN0193, ou SEN0308
+IP65 pour la version définitive) : le firmware gère déjà une caractéristique
+inversée et une calibration 2 points, seuls les points de mesure changent.
 
 ## Matériel réel
 

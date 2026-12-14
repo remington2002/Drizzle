@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <stdlib.h>
+#include <time.h>
 #include "cJSON.h"
 #include "esp_log.h"
 #include "appairage.h"
@@ -22,6 +23,7 @@
 #include "catalogue.h"
 #include "horloge.h"
 #include "reglages.h"
+#include "journal.h"
 #include "prov.h"
 #include "wifi_sta.h"
 
@@ -100,6 +102,14 @@ esp_err_t etat_maj(const char *nom, int humidite, int brut, bool arrosage)
         xSemaphoreGive(s_verrou);
         return ESP_ERR_NO_MEM;
     }
+    /* Retour apres une vraie coupure : c'est l'evenement qu'on veut retrouver
+       dans le journal trois semaines plus tard. Sous 5 min, ce n'est pas une
+       panne, et journaliser a chaque hoquet userait la flash pour rien. */
+    if (p->vu_ms != 0 && (esp_timer_get_time() / 1000 - p->vu_ms) > 5 * 60 * 1000) {
+        journal_noter("%s ne repondait plus depuis %d min",
+                      p->nom, (int)((esp_timer_get_time() / 1000 - p->vu_ms) / 60000));
+    }
+
     p->humidite = humidite;
     p->brut = brut;
     p->arrosage = arrosage;
@@ -399,6 +409,15 @@ static esp_err_t api_appairage(httpd_req_t *req)
         return httpd_resp_sendstr(req, "{\"ok\":false}");
     }
 
+    {
+        /* Le nom est deja dans le corps de la requete : on le relit pour que
+           le journal dise QUEL pot a ete apparie, pas « un pot ». */
+        cJSON *j = cJSON_Parse(corps);
+        cJSON *nom = j ? cJSON_GetObjectItem(j, "pot") : NULL;
+        journal_noter("%s appaire", cJSON_IsString(nom) ? nom->valuestring : "pot");
+        cJSON_Delete(j);
+    }
+
     ESP_LOGW(TAG, "pot apparie (fenetre ouverte, %d s restantes)",
              appairage_secondes_restantes());
     /* Vert, puis retour au bleu : la fenetre reste ouverte pour les autres
@@ -517,6 +536,8 @@ static esp_err_t api_espece(httpd_req_t *req)
         return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"non enregistre\"}");
     }
 
+    journal_noter("%s : espece %s (arrosage <%u%%, arret >%u%%)",
+                  pot, nom_espece, (unsigned)a, (unsigned)b);
     ESP_LOGI(TAG, "pot %s : espece %s (arrosage <%u, arret >%u)",
              pot, nom_espece, (unsigned)a, (unsigned)b);
 
@@ -590,6 +611,40 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
 
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_sendstr(req, tampon);
+}
+
+/* GET /api/journal — les dernieres lignes, de la plus recente a la plus vieille.
+ *
+ * Envoyees par morceaux : trente-deux entrees dans un tampon fixe obligeraient
+ * a reserver 3 Ko en permanence dans la pile du serveur pour une page qu'on
+ * ouvre rarement. */
+static esp_err_t api_journal(httpd_req_t *req)
+{
+    journal_entree_t entrees[JOURNAL_ENTREES];
+    size_t n = journal_lire(entrees, JOURNAL_ENTREES);
+
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_sendstr_chunk(req, "{\"entrees\":[");
+    for (size_t i = 0; i < n; i++) {
+        char quand[24] = "";
+        if (entrees[i].epoch_s > 0) {
+            time_t t = (time_t)entrees[i].epoch_s;
+            struct tm tm;
+            localtime_r(&t, &tm);
+            snprintf(quand, sizeof quand, "%02d/%02d %02d:%02d",
+                     tm.tm_mday, tm.tm_mon + 1, tm.tm_hour, tm.tm_min);
+        }
+        char ligne[128];
+        int l = snprintf(ligne, sizeof ligne,
+                         "%s{\"quand\":\"%s\",\"texte\":\"%s\"}",
+                         i ? "," : "", quand, entrees[i].texte);
+        if (l <= 0 || l >= (int)sizeof ligne) {
+            continue;
+        }
+        httpd_resp_sendstr_chunk(req, ligne);
+    }
+    httpd_resp_sendstr_chunk(req, "]}");
+    return httpd_resp_send_chunk(req, NULL, 0);
 }
 
 static esp_err_t api_reglages(httpd_req_t *req)
@@ -703,6 +758,7 @@ esp_err_t http_demarrer(void)
         { .uri = "/api/especes", .method = HTTP_GET,  .handler = api_especes },
         { .uri = "/api/espece",  .method = HTTP_GET,  .handler = api_espece_fiche },
         { .uri = "/api/espece",  .method = HTTP_POST, .handler = api_espece },
+        { .uri = "/api/journal",  .method = HTTP_GET,  .handler = api_journal },
         { .uri = "/api/reglages", .method = HTTP_GET,  .handler = api_reglages },
         { .uri = "/api/reglages", .method = HTTP_POST, .handler = api_reglages },
         { .uri = "/appairage",    .method = HTTP_POST, .handler = api_appairage },

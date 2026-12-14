@@ -21,6 +21,7 @@
 
 #include "decouverte.h"
 #include "reglages.h"
+#include "journal.h"
 #include "maj.h"
 
 /* Maitre Drizzle : broker MQTT, interface web, future decision d'arrosage.
@@ -52,8 +53,10 @@ static void tache_supervision(void *arg)
         const char *ip = wifi_sta_ip();
         if (ip == NULL || ip[0] == '\0') {
             ESP_LOGW(TAG, "Wi-Fi perdu, tentative de reconnexion");
+            journal_noter("Wi-Fi perdu");
             if (wifi_sta_connecter() == WIFI_STA_CONNECTE) {
                 ESP_LOGI(TAG, "reconnecte, IP %s", wifi_sta_ip());
+                journal_noter("Wi-Fi retrouve (%s)", wifi_sta_ip());
             }
         }
     }
@@ -72,6 +75,11 @@ void app_main(void)
         err = nvs_flash_init();
     }
     ESP_ERROR_CHECK(err);
+
+    /* Journal avant tout le reste : si la suite echoue, on veut au moins
+       savoir que le boitier a tente de demarrer. */
+    journal_demarrer();
+    journal_noter("demarrage %s", arrosage_version_string());
 
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());

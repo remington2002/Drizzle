@@ -144,6 +144,12 @@
   .regl label{display:flex;align-items:center;gap:9px;font-size:13.5px;cursor:pointer}
   .regl input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);cursor:pointer}
   .regl .valeur{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+  /* Journal : une ligne par evenement, l'heure en tete. Pas de tableau, pas de
+     filtre : la liste doit se lire sur un telephone sans zoomer. */
+  .j-ligne{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .j-ligne:last-child{border-bottom:0}
+  .j-quand{flex:0 0 84px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+  .j-vide{padding:26px 6px;text-align:center;color:var(--muted);font-size:13px}
   .seulement-tel{display:none}
   @media(max-width:760px){.side{display:none}.main{padding:16px}.seulement-tel{display:inline-flex}}
 </style>
@@ -158,6 +164,7 @@
     </div>
     <nav class="nav">
       <button id="nav-pots" class="actif" onclick="afficherVue('pots')">🪴 Mes pots</button>
+      <button id="nav-journal" onclick="afficherVue('journal')">📋 Journal</button>
       <button id="nav-reglages" onclick="afficherVue('reglages')">⚙️ Réglages</button>
     </nav>
     <div class="foot" id="pied">maître</div>
@@ -202,6 +209,15 @@
   <!-- Reglages : uniquement ce qu'un utilisateur peut avoir besoin de changer.
        Aucun reglage technique (port, topic, seuil) : chacun de ceux-la est une
        facon de rendre le boitier muet, et personne ne viendra le reparer. -->
+  <section id="vue-journal" hidden>
+    <div class="top">
+      <h1>Journal</h1>
+      <div class="spacer"></div>
+      <button class="btn" onclick="chargerJournal()">Rafraîchir</button>
+    </div>
+    <div class="card" id="journal-liste"><div class="j-vide">chargement…</div></div>
+  </section>
+
   <section id="vue-reglages" hidden>
     <div class="top">
       <h1>Réglages</h1>
@@ -674,10 +690,32 @@ let timerReglages = null;
 function afficherVue(nom) {
   vueActive = nom;
   document.getElementById('vue-pots').hidden = (nom !== 'pots');
+  document.getElementById('vue-journal').hidden = (nom !== 'journal');
   document.getElementById('vue-reglages').hidden = (nom !== 'reglages');
   document.getElementById('nav-pots').classList.toggle('actif', nom === 'pots');
+  document.getElementById('nav-journal').classList.toggle('actif', nom === 'journal');
   document.getElementById('nav-reglages').classList.toggle('actif', nom === 'reglages');
+  if (nom === 'journal') chargerJournal();
   if (nom === 'reglages') { chargerReglages(); boucleReglages(); }
+}
+
+/* Journal : lecture seule. Aucun bouton pour effacer -- une trace qu'on peut
+   effacer d'un clic ne prouve plus rien quand il faut expliquer une panne. */
+async function chargerJournal() {
+  const zone = document.getElementById('journal-liste');
+  try {
+    const r = await fetch('/api/journal', { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (!j.entrees.length) {
+      zone.innerHTML = '<div class="j-vide">Rien à signaler.</div>';
+      return;
+    }
+    zone.innerHTML = j.entrees.map(e =>
+      '<div class="j-ligne"><span class="j-quand">' + (e.quand || '—') + '</span>' +
+      '<span>' + e.texte.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) + '</span></div>'
+    ).join('');
+  } catch (e) { /* boitier en redemarrage */ }
 }
 
 /* « il y a 12 min » plutot qu'un « a jour » : sans horodatage, impossible de
