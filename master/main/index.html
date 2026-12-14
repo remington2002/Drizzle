@@ -381,6 +381,10 @@ function carte(p) {
       '<div class="sp">' + (p.muet ? 'plus de signal' : 'mesure à jour') + '</div></div>' +
       '<span class="st ' + cls + '">' + txt + '</span>' +
     '</div>' +
+    '<div class="row"><span>Plante</span><b>' +
+      (p.espece_nom && p.espece_nom.length ? echapper(p.espece_nom)
+                                           : '<span class="vide">aucune</span>') +
+      '</b></div>' +
     '<div class="row"><span>Humidité</span>' +
       '<b>' + (p.humidite >= 0 ? p.humidite + ' %' : '—') + '</b></div>' +
     '<div class="bar"><div class="fill" style="width:' + h + '%"></div></div>' +
@@ -396,7 +400,14 @@ function carte(p) {
    choisie, le pot ne decide rien : mieux vaut ne pas arroser que noyer. */
 function selecteurEspece(p) {
   const courant = (p.espece_id === undefined || p.espece_id < 0) ? '' : String(p.espece_id);
-  const libelle = courant === '' ? "Choisir l'espèce de la plante" : 'Changer d\'espèce';
+  /* Le nom de la plante vient du pot, pas du catalogue : apres une purge du
+     catalogue (24 h), la fiche n'est plus disponible et le pot n'afficherait
+     plus quelle plante il porte. */
+  const libelle = courant === ''
+    ? "Choisir l'espèce de la plante"
+    : (p.espece_nom && p.espece_nom.length
+        ? "Changer d'espèce (" + echapper(p.espece_nom) + ")"
+        : "Changer d'espèce");
 
   /* Fiche de l'espece choisie : seuils, besoin en eau, lumiere, et le conseil
      qui explique ce qui tue reellement cette plante. */
