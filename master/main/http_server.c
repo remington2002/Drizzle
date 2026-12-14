@@ -54,6 +54,54 @@ static SemaphoreHandle_t s_verrou = NULL;
 extern const uint8_t prov_page_debut[] asm("_binary_index_html_start");
 extern const uint8_t prov_page_fin[]   asm("_binary_index_html_end");
 
+/* Etat des pots traduit en une seule couleur de LED.
+ *
+ * Le pot muet n'est signale qu'apres 120 s sans mesure : un noeud en deep-sleep
+ * se reveille toutes les 30 min dans certains reglages, le declarer muet au
+ * bout de dix secondes ferait clignoter le boitier sans arret.
+ */
+int pots_etat_led(void)
+{
+    bool muet = false, arrosage = false, soif = false, trempe = false;
+    int64_t maintenant = esp_timer_get_time() / 1000;
+
+    if (s_verrou != NULL) {
+        xSemaphoreTake(s_verrou, portMAX_DELAY);
+    }
+    bool aucun = (s_nb_pots == 0);
+    for (int i = 0; i < s_nb_pots; i++) {
+        pot_t *p = &s_pots[i];
+        if (p->arrosage) {
+            arrosage = true;
+        }
+        if (p->vu_ms > 0 && maintenant - p->vu_ms > 120000) {
+            muet = true;
+        }
+        if (!p->configure || p->humidite < 0) {
+            continue;
+        }
+        if (p->humidite < p->cfg.seuil_arrosage) {
+            soif = true;
+        }
+        /* "trop humide" ne vaut que pour une plante qui craint l'exces d'eau :
+           un basilic detrempe juste apres un arrosage n'est pas en danger. */
+        const espece_fiche_t *f = catalogue_fiche_ptr(p->cfg.espece_id);
+        if (f != NULL && f->craint_sur_arrosage && p->humidite > p->cfg.seuil_arret) {
+            trempe = true;
+        }
+    }
+    if (s_verrou != NULL) {
+        xSemaphoreGive(s_verrou);
+    }
+
+    if (aucun)  return LED_ETEINTE;
+    if (trempe) return LED_TROP_HUMIDE;
+    if (soif)   return LED_SOIF;
+    if (arrosage) return LED_ARROSAGE;
+    if (muet)   return LED_POT_MUET;
+    return LED_CONNECTE;
+}
+
 /* ---------------------------------------------------------------- */
 /* Etat des pots, protege par un verrou                              */
 /* ---------------------------------------------------------------- */

@@ -34,6 +34,17 @@ static const char *TAG = "led";
 #define BLANC_V 40
 #define BLANC_B 40
 
+/* Violet = point d'acces Wi-Fi. Le bleu etait deja pris par la fenetre
+   d'appairage : deux etats qui demandent deux gestes differents ne peuvent pas
+   avoir la meme couleur. */
+#define VIOLET_R 48
+#define VIOLET_V 0
+#define VIOLET_B 48
+
+#define CYAN_R 0
+#define CYAN_V 40
+#define CYAN_B 40
+
 #define ORANGE_R 64
 #define ORANGE_V 24
 #define ORANGE_B 0
@@ -43,6 +54,10 @@ static rmt_encoder_handle_t s_codeur = NULL;
 static volatile led_etat_t s_etat = LED_ETEINTE;
 /* Etat a reprendre apres un eclat bref (vert, rouge). */
 static volatile led_etat_t s_apres = LED_ETEINTE;
+/* Ce que disent les pots, en attente : affiche seulement quand aucun etat de
+   connexion n'a la main. */
+static volatile led_etat_t s_pots = LED_ETEINTE;
+static volatile bool s_connexion = true;
 
 /* Envoie une couleur. L'ordre WS2812 est vert, rouge, bleu. */
 static void envoyer(uint8_t r, uint8_t v, uint8_t b)
@@ -60,7 +75,26 @@ static void envoyer(uint8_t r, uint8_t v, uint8_t b)
     rmt_tx_wait_all_done(s_canal, 50);
 }
 
-static void respiration(uint8_t r, uint8_t v, uint8_t b)
+/* Etats qui ont la main sur l'etat des pots. */
+static bool est_connexion(led_etat_t e)
+{
+    return e == LED_DEMARRAGE || e == LED_PORTAIL || e == LED_APPAIRAGE ||
+           e == LED_SUCCES || e == LED_REFUS || e == LED_DEFAUT;
+}
+
+/* Rend la main aux pots, ou reprend l'etat demande. */
+static void reprendre(void)
+{
+    if (s_apres == LED_CONNECTE || s_apres == LED_ETEINTE) {
+        s_connexion = false;
+        s_etat = s_pots;
+    } else {
+        s_etat = s_apres;
+        s_connexion = est_connexion(s_apres);
+    }
+}
+
+static void respiration(uint8_t r, uint8_t v, uint8_t b, led_etat_t pour)
 {
     /* Monte de 0 a 1 en 1,5 s puis redescend : un souffle, pas un clignotement
        nerveux. 30 pas de 50 ms. */
@@ -68,8 +102,7 @@ static void respiration(uint8_t r, uint8_t v, uint8_t b)
         int k = (i <= 15) ? i : (30 - i);
         envoyer((uint8_t)(r * k / 15), (uint8_t)(v * k / 15), (uint8_t)(b * k / 15));
         vTaskDelay(pdMS_TO_TICKS(50));
-        if (s_etat != LED_APPAIRAGE && s_etat != LED_DEFAUT &&
-            s_etat != LED_DEMARRAGE) {
+        if (s_etat != pour) {
             return;
         }
     }
@@ -101,13 +134,10 @@ static void tache_led(void *arg)
         }
 
         switch (etat) {
-        case LED_DEMARRAGE:
-            respiration(BLANC_R, BLANC_V, BLANC_B);
-            break;
         case LED_PORTAIL:
             /* 400 ms allume, 400 ms eteint : plus pressant qu'une respiration,
                parce qu'attendre une configuration est une impasse. */
-            envoyer(BLEU_R, BLEU_V, BLEU_B);
+            envoyer(VIOLET_R, VIOLET_V, VIOLET_B);
             for (int i = 0; i < 4 && s_etat == LED_PORTAIL; i++) {
                 vTaskDelay(pdMS_TO_TICKS(100));
             }
@@ -136,17 +166,40 @@ static void tache_led(void *arg)
             }
             break;
         case LED_APPAIRAGE:
-            respiration(BLEU_R, BLEU_V, BLEU_B);
+            respiration(BLEU_R, BLEU_V, BLEU_B, LED_APPAIRAGE);
+            break;
+        case LED_DEMARRAGE:
+            respiration(BLANC_R, BLANC_V, BLANC_B, LED_DEMARRAGE);
             break;
         case LED_DEFAUT:
-            respiration(ORANGE_R, ORANGE_V, ORANGE_B);
+        case LED_SOIF:
+            respiration(ORANGE_R, ORANGE_V, ORANGE_B, etat);
+            break;
+        case LED_TROP_HUMIDE:
+            respiration(ROUGE_R, ROUGE_V, ROUGE_B, LED_TROP_HUMIDE);
+            break;
+        case LED_ARROSAGE:
+            respiration(CYAN_R, CYAN_V, CYAN_B, LED_ARROSAGE);
+            break;
+        case LED_POT_MUET:
+            /* Deux eclats secs toutes les 5 s : "je ne recoit plus rien",
+               distinct d'une respiration qui dirait "je travaille". */
+            for (int j = 0; j < 2; j++) {
+                envoyer(ORANGE_R, ORANGE_V, ORANGE_B);
+                vTaskDelay(pdMS_TO_TICKS(90));
+                envoyer(0, 0, 0);
+                vTaskDelay(pdMS_TO_TICKS(140));
+            }
+            for (int i = 0; i < 47 && s_etat == LED_POT_MUET; i++) {
+                vTaskDelay(pdMS_TO_TICKS(100));
+            }
             break;
         case LED_SUCCES:
             /* Vert fixe trois secondes, puis retour au repos : la confirmation
                n'a pas a rester affichee toute la nuit. */
             vTaskDelay(pdMS_TO_TICKS(3000));
             if (s_etat == LED_SUCCES) {
-                s_etat = s_apres;
+                reprendre();
             }
             break;
         case LED_REFUS:
@@ -157,7 +210,7 @@ static void tache_led(void *arg)
                 vTaskDelay(pdMS_TO_TICKS(150));
             }
             if (s_etat == LED_REFUS) {
-                s_etat = s_apres;
+                reprendre();
             }
             break;
         case LED_ETEINTE:
@@ -215,7 +268,22 @@ esp_err_t led_demarrer(void)
 
 void led_etat(led_etat_t etat)
 {
+    if (etat == LED_CONNECTE || etat == LED_ETEINTE) {
+        /* Fin d'un etat de connexion : les pots reprennent la parole. */
+        s_connexion = false;
+        s_etat = s_pots;
+        return;
+    }
     s_etat = etat;
+    s_connexion = est_connexion(etat);
+}
+
+void led_pots(led_etat_t etat)
+{
+    s_pots = etat;
+    if (!s_connexion) {
+        s_etat = etat;
+    }
 }
 
 void led_etat_bref(led_etat_t bref, led_etat_t apres)

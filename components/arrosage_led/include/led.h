@@ -24,6 +24,10 @@ typedef enum {
     LED_DEMARRAGE,   /* blanc, respiration : la carte s'initialise */
     LED_PORTAIL,     /* bleu, clignotement rapide : point d'acces ouvert */
     LED_CONNECTE,    /* vert, un eclat bref toutes les 10 s */
+    LED_SOIF,        /* orange, respiration : un pot est sous son seuil */
+    LED_TROP_HUMIDE, /* rouge, respiration : plante qui craint l'exces d'eau */
+    LED_ARROSAGE,    /* cyan, respiration : une pompe tourne */
+    LED_POT_MUET,    /* orange, deux eclats toutes les 5 s : pot muet */
     LED_APPAIRAGE,   /* bleu, respiration lente */
     LED_SUCCES,      /* vert fixe, puis eteint au bout de 3 s */
     LED_REFUS,       /* rouge, trois eclats */
@@ -34,7 +38,21 @@ typedef enum {
 esp_err_t led_demarrer(void);
 
 /** Change l'etat affiche. Sans effet si la LED n'a pas pu demarrer. */
+/**
+ * Etat de CONNEXION : il prend la main sur l'etat des pots tant qu'il dure
+ * (demarrage, portail, fenetre d'appairage, confirmation, refus).
+ * LED_CONNECTE rend la main : la LED repasse alors a ce que disent les pots.
+ */
 void led_etat(led_etat_t etat);
+
+/**
+ * Etat des POTS : arrosage, soif, exces d'eau, pot muet.
+ *
+ * Il n'est applique que si aucun etat de connexion n'est en cours -- une
+ * fenetre d'appairage ouverte ne doit pas etre masquee par un pot assoiffe,
+ * sinon l'utilisateur ne sait pas qu'il peut appairer.
+ */
+void led_pots(led_etat_t etat);
 
 /** Affiche un etat bref (vert, rouge), puis revient a `apres`.
  *

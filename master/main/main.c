@@ -56,6 +56,33 @@ static void tache_supervision(void *arg)
     }
 }
 
+/* Alimente la LED avec l'etat des pots.
+ *
+ * Une tache separee plutot qu'un appel depuis la boucle MQTT : la LED ne doit
+ * pas dependre du rythme des mesures, sinon elle se figerait des qu'un pot
+ * arrete d'envoyer -- exactement le moment ou son etat compte le plus.
+ */
+static void tache_led_pots(void *arg)
+{
+    (void)arg;
+    static const char *noms[] = {
+        "eteinte", "demarrage", "portail", "connecte", "soif",
+        "trop_humide", "arrosage", "pot_muet", "appairage", "succes",
+        "refus", "defaut"
+    };
+    int dernier = -1;
+    for (;;) {
+        int e = pots_etat_led();
+        if (e != dernier) {
+            ESP_LOGI(TAG, "LED pots : %s",
+                     ((unsigned)e < sizeof(noms) / sizeof(noms[0])) ? noms[e] : "?");
+            dernier = e;
+        }
+        led_pots((led_etat_t)e);
+        vTaskDelay(pdMS_TO_TICKS(2000));
+    }
+}
+
 void app_main(void)
 {
     ESP_LOGI(TAG, "Drizzle maitre %s", arrosage_version_string());
@@ -88,6 +115,7 @@ void app_main(void)
            si la carte a des identifiants, si elle associe, ou si elle va
            ouvrir son point d'acces. */
         led_etat(LED_DEMARRAGE);
+        xTaskCreate(tache_led_pots, "led_pots", 3072, NULL, 1, NULL);
     }
 
     /* Bouton : plus d'appui long au demarrage (il effacait le Wi-Fi sans
