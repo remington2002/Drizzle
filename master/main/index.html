@@ -54,7 +54,26 @@
   .st.ok{background:var(--green-soft);color:var(--green)}
   .st.low{background:var(--amber-soft);color:var(--amber)}
   .st.err{background:var(--red-soft);color:var(--red)}
-  .bar{height:7px;border-radius:6px;background:#eef0eb;overflow:hidden;position:relative}
+  .bar{height:7px;border-radius:6px;background:#eef0eb;position:relative;
+       margin:5px 0 3px}
+  /* Reperes min (seuil d'arrosage) et max (seuil d'arret) : deux traits verticaux
+     qui depassent un peu, pour rester lisibles sur une barre de 7 px. */
+  .bar .rep{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:2px;
+            background:#4a5854;opacity:.6}
+  /* Valeur actuelle : pastille posee sur le bout de la barre. */
+  .bar .now{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;
+            border-radius:50%;background:#fff;border:2.5px solid currentColor;
+            box-sizing:border-box;transition:left .3s ease}
+  .bar.ok{color:#2f7d4f}
+  .bar.sec,.bar.trempe{color:#c0392b}
+  .bar.ok .fill{background:linear-gradient(90deg,#8fc9a5,#2f7d4f)}
+  .bar.sec .fill,.bar.trempe .fill{background:linear-gradient(90deg,#e8a08c,#c0392b)}
+  /* Legende : ce que veulent dire les deux reperes. */
+  .leg{display:flex;justify-content:space-between;align-items:baseline;
+       font-size:11px;color:var(--muted);margin:0 0 8px}
+  .leg .etat{font-weight:700}
+  .leg .etat.ok{color:#2f7d4f}
+  .leg .etat.sec,.leg .etat.trempe{color:#c0392b}
   .bar .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#8fc9a5,#2f7d4f);
     transition:width .4s ease}
   .row{display:flex;align-items:baseline;justify-content:space-between;font-size:12.5px;color:var(--muted)}
@@ -361,6 +380,45 @@ function afficher(pots) {
   });
 }
 
+/* Barre d'humidite avec ses reperes.
+ *
+ * Deux reperes : le seuil d'arrosage (en dessous, il faut arroser) et le seuil
+ * d'arret (au dessus, l'arrosage est fini). La COULEUR dit si la plante est
+ * dans une situation acceptable, et pas seulement si le chiffre monte :
+ *
+ *   - au-dessus du seuil d'arret, une plante qui craint l'exces d'eau est en
+ *     danger REEL (c'est ainsi qu'on tue un aloes) -> rouge. Pour les autres,
+ *     etre au-dessus du seuil d'arret veut simplement dire "vient d'etre
+ *     arrosee" -> vert.
+ *   - en dessous du seuil d'arrosage, la plante a soif -> rouge.
+ *
+ * Sans espece choisie, on ne sait pas ce qui est acceptable : barre neutre,
+ * sans reperes, plutot qu'une couleur qui affirmerait quelque chose de faux.
+ */
+function barreHumidite(p, h) {
+  const f = p.fiche;
+  if (!f || p.humidite < 0) {
+    return '<div class="bar"><div class="fill" style="width:' + h + '%"></div></div>';
+  }
+  const min = f.seuil_arrosage, max = f.seuil_arret;
+  let etat = 'ok', mot = 'correct';
+  if (p.humidite < min)      { etat = 'sec'; mot = 'trop sec'; }
+  else if (p.humidite > max) {
+    if (f.craint_sur_arrosage) { etat = 'trempe'; mot = 'trop humide'; }
+  }
+  return '<div class="bar ' + etat + '">' +
+      '<div class="fill" style="width:' + h + '%"></div>' +
+      '<span class="rep" style="left:' + min + '%" title="seuil d\'arrosage"></span>' +
+      '<span class="rep" style="left:' + max + '%" title="seuil d\'arret"></span>' +
+      '<span class="now" style="left:' + h + '%"></span>' +
+    '</div>' +
+    '<div class="leg">' +
+      '<span>sec &lt; ' + min + ' %</span>' +
+      '<span class="etat ' + etat + '">' + mot + '</span>' +
+      '<span>arrêt ' + max + ' %</span>' +
+    '</div>';
+}
+
 function carte(p) {
   /* Un pot muet ne doit pas afficher sa derniere valeur comme si elle etait
      fraiche : c'est le piege classique d'un tableau de bord mensonger. */
@@ -368,7 +426,16 @@ function carte(p) {
   if (!p.muet) {
     if (p.arrosage)      { cls = 'water'; txt = 'arrose'; }
     else if (p.humidite < 0) { cls = 'wait'; txt = 'en attente'; }
-    else if (p.humidite < 30) { cls = 'low'; txt = 'soif'; }
+    /* Le seuil de soif vient de l'espece choisie. Le 30 % code en dur etait
+       faux pour toutes les plantes qui n'arrosent pas a 30 -- et affichait
+       "soif" sur un aloes a 20 %, qui va tres bien. */
+    else if (p.fiche && p.humidite < p.fiche.seuil_arrosage) { cls = 'low'; txt = 'soif'; }
+    else if (!p.fiche && p.humidite < 30) { cls = 'low'; txt = 'soif'; }
+    /* Le badge doit dire la meme chose que la barre. Il affichait "ok" vert
+       au-dessus d'une barre rouge "trop humide" : deux avis contraires sur
+       la meme carte, et c'est le vert qu'on lit en premier. */
+    else if (p.fiche && p.humidite > p.fiche.seuil_arret && p.fiche.craint_sur_arrosage)
+                         { cls = 'err'; txt = 'trop humide'; }
     else                 { cls = 'ok'; txt = 'ok'; }
   } else {
     cls = 'err'; txt = 'hors ligne';
@@ -392,7 +459,7 @@ function carte(p) {
       '</b></div>' +
     '<div class="row"><span>Humidité</span>' +
       '<b>' + (p.humidite >= 0 ? p.humidite + ' %' : '—') + '</b></div>' +
-    '<div class="bar"><div class="fill" style="width:' + h + '%"></div></div>' +
+    barreHumidite(p, h) +
     '<div class="row"><span>Valeur brute</span><span>' + p.brut + '</span></div>' +
     '<div class="row"><span>Dernière synchro</span><span>' +
       (p.muet ? '—' : dateSynchro(p)) + '</span></div>' +

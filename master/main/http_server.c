@@ -555,6 +555,13 @@ esp_err_t http_demarrer(void)
     cfg.max_uri_handlers = 8;
     /* Pile modeste : les reponses sont courtes et construites sur le tas. */
     cfg.stack_size = 6144;
+    /* Le serveur web, le broker MQTT et les clients du broker partagent le
+       meme pool de sockets. Sept connexions HTTP laissees ouvertes par un
+       navigateur suffisaient a epuiser les dix sockets du systeme : le boitier
+       repondait alors "system socket count has been exceeded" et l'interface
+       affichait des tirets a la place des mesures. On borne le serveur a cinq
+       et on purge la plus ancienne connexion inactive quand c'est plein. */
+    cfg.max_open_sockets = 5;
     cfg.lru_purge_enable = true;
 
     httpd_handle_t srv = NULL;
