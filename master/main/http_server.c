@@ -324,6 +324,7 @@ static esp_err_t api_espece_fiche(httpd_req_t *req)
     if (f->sol)         cJSON_AddStringToObject(o, "sol", f->sol);
     if (f->feuillage)   cJSON_AddStringToObject(o, "feuillage", f->feuillage);
     if (f->floraison)   cJSON_AddStringToObject(o, "floraison", f->floraison);
+    if (f->fleurs)      cJSON_AddStringToObject(o, "fleurs", f->fleurs);
     if (f->origine)     cJSON_AddStringToObject(o, "origine", f->origine);
     if (f->description) cJSON_AddStringToObject(o, "description", f->description);
     if (f->source)      cJSON_AddStringToObject(o, "source", f->source);

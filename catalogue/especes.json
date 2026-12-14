@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "note": "Catalogue des especes. Source de verite pour les seuils d'arrosage. Les champs de presentation (famille, categorie, rusticite, sol, feuillage, floraison, origine, description) sont facultatifs : l'interface n'affiche que ce qui est fourni. `source` porte l'URL de la fiche d'origine quand les donnees viennent d'un site.",
+  "version": 3,
+  "note": "Catalogue des especes : source de verite pour les seuils d'arrosage. Les champs de presentation (famille, categorie, rusticite, sol, feuillage, floraison, fleurs, description) sont facultatifs et l'interface n'affiche que ce qui est fourni. Les valeurs de presentation proviennent, quand `source` est renseigne, de la fiche publique citee : ce sont des FAITS botaniques (famille, rusticite, sol, mois de floraison), jamais le texte de la fiche.",
   "avertissement": "Les seuils sont des POINTS DE DEPART, pas des mesures. Ils doivent etre affines par la calibration du capteur puis par l'observation reelle.",
   "especes": [
     {
@@ -47,14 +47,15 @@
       "craint_sur_arrosage": true,
       "conseil": "Tres tolere la secheresse. Signe de trop d'eau : feuilles molles et jaunes.",
       "famille": "Aloaceae",
-      "categorie": "Succulente vivace",
+      "categorie": "Plante vivace",
       "rusticite": "Semi-rustique",
       "sol": "Limoneux",
       "feuillage": "Persistant",
-      "floraison": "Mai a aout",
+      "floraison": "Mai à août",
       "origine": "Peninsule arabique",
       "description": "Feuilles charnues et pointues en rosettes denses de 40 a 60 cm, vert-gris, parfois tachetees de blanc. Fleurs tubulaires jaunes de mai a aout. Adaptee aux regions arides : elle survit a une secheresse longue, et meurt plutot de trop d'eau que de soif.",
-      "source": "https://www.conservation-nature.fr/plante/aloe-vera/"
+      "source": "https://www.conservation-nature.fr/plante/aloe-vera/",
+      "fleurs": "Jaune"
     },
     {
       "id": 4,
@@ -65,7 +66,15 @@
       "profil": "faible",
       "lumiere": "ombre",
       "craint_sur_arrosage": true,
-      "conseil": "Supporte l'ombre et plusieurs semaines sans eau. Ne pas arroser avant secheresse complete."
+      "conseil": "Supporte l'ombre et plusieurs semaines sans eau. Ne pas arroser avant secheresse complete.",
+      "famille": "Agavaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "sol": "Limoneux, caillouteux, sableux",
+      "feuillage": "Persistant",
+      "floraison": "Avril à juillet",
+      "fleurs": "Blanc, orange",
+      "source": "https://www.conservation-nature.fr/plante/sansevieria-trifasciata/"
     },
     {
       "id": 5,
@@ -76,7 +85,15 @@
       "profil": "faible",
       "lumiere": "ombre",
       "craint_sur_arrosage": true,
-      "conseil": "La plante d'interieur la plus toleree. Le surplus d'eau est sa seule vraie menace."
+      "conseil": "La plante d'interieur la plus toleree. Le surplus d'eau est sa seule vraie menace.",
+      "famille": "Araceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "sol": "Sableux, limoneux, caillouteux",
+      "feuillage": "Persistant",
+      "floraison": "Juillet à septembre",
+      "fleurs": "Jaune, marron",
+      "source": "https://www.conservation-nature.fr/plante/zamioculcas-zamiifolia/"
     },
     {
       "id": 6,
@@ -98,7 +115,15 @@
       "profil": "modere",
       "lumiere": "lumiere indirecte",
       "craint_sur_arrosage": true,
-      "conseil": "Terre fraiche mais jamais detrempee. Les trous dans les feuilles se forment a la lumiere."
+      "conseil": "Terre fraiche mais jamais detrempee. Les trous dans les feuilles se forment a la lumiere.",
+      "famille": "Araceae",
+      "categorie": "Arbuste (vivace)",
+      "rusticite": "Gélive",
+      "sol": "Sableux, limoneux, argileux, humifère",
+      "feuillage": "Persistant",
+      "floraison": "Avril à juillet",
+      "fleurs": "Blanc",
+      "source": "https://www.conservation-nature.fr/plante/monstera-deliciosa/"
     },
     {
       "id": 8,
@@ -109,7 +134,14 @@
       "profil": "modere",
       "lumiere": "lumiere indirecte",
       "craint_sur_arrosage": false,
-      "conseil": "Deteste demenager : place fixe, et arroser quand le premier tiers est sec."
+      "conseil": "Deteste demenager : place fixe, et arroser quand le premier tiers est sec.",
+      "famille": "Moraceae",
+      "categorie": "Arbre (vivace)",
+      "rusticite": "Gélive",
+      "sol": "Sableux, limoneux",
+      "feuillage": "Persistant",
+      "fleurs": "Jaune",
+      "source": "https://www.conservation-nature.fr/plante/ficus-lyrata/"
     },
     {
       "id": 9,
@@ -120,7 +152,15 @@
       "profil": "modere",
       "lumiere": "mi-ombre",
       "craint_sur_arrosage": false,
-      "conseil": "Pointe des feuilles marron = terre trop seche. Arrosage modere et regulier."
+      "conseil": "Pointe des feuilles marron = terre trop seche. Arrosage modere et regulier.",
+      "famille": "Anthericaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Semi-rustique",
+      "sol": "Sableux, limoneux, argileux, caillouteux",
+      "feuillage": "Persistant",
+      "floraison": "Juin à août",
+      "fleurs": "Blanc",
+      "source": "https://www.conservation-nature.fr/plante/chlorophytum-comosum/"
     },
     {
       "id": 10,
@@ -131,7 +171,15 @@
       "profil": "modere",
       "lumiere": "mi-ombre",
       "craint_sur_arrosage": false,
-      "conseil": "Se referme et s'affaisse pour reclamer de l'eau -- presque un capteur naturel."
+      "conseil": "Se referme et s'affaisse pour reclamer de l'eau -- presque un capteur naturel.",
+      "famille": "Araceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "sol": "Sableux, limoneux",
+      "feuillage": "Persistant",
+      "floraison": "Avril à juillet",
+      "fleurs": "Blanc",
+      "source": "https://www.conservation-nature.fr/plante/spathiphyllum-wallisii/"
     },
     {
       "id": 11,
@@ -142,7 +190,13 @@
       "profil": "faible",
       "lumiere": "ombre",
       "craint_sur_arrosage": true,
-      "conseil": "Tolere l'ombre et l'oubli. Sensible a l'eau froide : preferer une eau a temperature."
+      "conseil": "Tolere l'ombre et l'oubli. Sensible a l'eau froide : preferer une eau a temperature.",
+      "famille": "Araceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "feuillage": "Persistant",
+      "floraison": "Août à septembre",
+      "source": "https://www.conservation-nature.fr/plante/aglaonema-commutatum/"
     },
     {
       "id": 12,
@@ -153,7 +207,13 @@
       "profil": "faible",
       "lumiere": "mi-ombre",
       "craint_sur_arrosage": true,
-      "conseil": "Extremites brunes = calcaire ou air trop sec, pas soif. Arroser parcimonieusement."
+      "conseil": "Extremites brunes = calcaire ou air trop sec, pas soif. Arroser parcimonieusement.",
+      "famille": "Dracaenaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "feuillage": "Persistant",
+      "fleurs": "Blanc, vert",
+      "source": "https://www.conservation-nature.fr/plante/dracaena-marginata/"
     },
     {
       "id": 13,
@@ -164,7 +224,13 @@
       "profil": "frequent",
       "lumiere": "mi-ombre",
       "craint_sur_arrosage": false,
-      "conseil": "Ne jamais laisser secher : terre fraiche en permanence. Craint surtout l'air sec."
+      "conseil": "Ne jamais laisser secher : terre fraiche en permanence. Craint surtout l'air sec.",
+      "famille": "Polypodiaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "sol": "Humifère",
+      "feuillage": "Persistant",
+      "source": "https://www.conservation-nature.fr/plante/nephrolepis-exaltata/"
     },
     {
       "id": 14,
@@ -186,7 +252,15 @@
       "profil": "frequent",
       "lumiere": "ombre",
       "craint_sur_arrosage": true,
-      "conseil": "Feuilles repliees le soir est normal ; repliees le jour signifie soif."
+      "conseil": "Feuilles repliees le soir est normal ; repliees le jour signifie soif.",
+      "famille": "Marantaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "sol": "Sableux, limoneux",
+      "feuillage": "Persistant",
+      "floraison": "Avril, Juillet, Août",
+      "fleurs": "Blanc",
+      "source": "https://www.conservation-nature.fr/plante/maranta-leuconeura/"
     },
     {
       "id": 16,
@@ -197,7 +271,15 @@
       "profil": "frequent",
       "lumiere": "soleil",
       "craint_sur_arrosage": false,
-      "conseil": "Boit beaucoup et flagne vite. Au soleil, verifier tous les deux jours."
+      "conseil": "Boit beaucoup et flagne vite. Au soleil, verifier tous les deux jours.",
+      "famille": "Lamiaceae",
+      "categorie": "Plante potagère (annuelle)",
+      "rusticite": "Gélive",
+      "sol": "Limoneux",
+      "feuillage": "Caduc",
+      "floraison": "Juin à septembre",
+      "fleurs": "Blanc, rose",
+      "source": "https://www.conservation-nature.fr/plante/ocimum-basilicum/"
     },
     {
       "id": 17,
@@ -208,7 +290,15 @@
       "profil": "constant",
       "lumiere": "mi-ombre",
       "craint_sur_arrosage": false,
-      "conseil": "Terre toujours fraiche. Ne jamais laisser secher entre deux arrosages."
+      "conseil": "Terre toujours fraiche. Ne jamais laisser secher entre deux arrosages.",
+      "famille": "Labiatae",
+      "categorie": "Plante vivace",
+      "rusticite": "Rustique",
+      "sol": "Argileux, sableux, limoneux",
+      "feuillage": "Caduc",
+      "floraison": "Juillet à septembre",
+      "fleurs": "Violet, rose",
+      "source": "https://www.conservation-nature.fr/plante/mentha-spicata/"
     },
     {
       "id": 18,
@@ -230,7 +320,12 @@
       "profil": "modere",
       "lumiere": "lumiere indirecte",
       "craint_sur_arrosage": true,
-      "conseil": "Tiges molles et feuilles tombantes : trop d'eau ou pas assez de lumiere."
+      "conseil": "Tiges molles et feuilles tombantes : trop d'eau ou pas assez de lumiere.",
+      "famille": "Urticaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "feuillage": "Persistant",
+      "source": "https://www.conservation-nature.fr/plante/pilea-peperomioides/"
     },
     {
       "id": 20,
@@ -263,7 +358,15 @@
       "profil": "frequent",
       "lumiere": "lumiere indirecte",
       "craint_sur_arrosage": false,
-      "conseil": "Aime l'air humide plus que la terre mouillee. Brumiser les feuilles plutot que detremper."
+      "conseil": "Aime l'air humide plus que la terre mouillee. Brumiser les feuilles plutot que detremper.",
+      "famille": "Araceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "sol": "Sableux, limoneux",
+      "feuillage": "Persistant",
+      "floraison": "Janvier à décembre",
+      "fleurs": "Rouge, rose, blanc",
+      "source": "https://www.conservation-nature.fr/plante/anthurium-andraeanum/"
     },
     {
       "id": 23,
@@ -274,7 +377,15 @@
       "profil": "rare",
       "lumiere": "soleil",
       "craint_sur_arrosage": true,
-      "conseil": "Supporte tres bien la secheresse. Un pot sans drainage le tue plus vite que la soif."
+      "conseil": "Supporte tres bien la secheresse. Un pot sans drainage le tue plus vite que la soif.",
+      "famille": "Agavaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "sol": "Sableux, limoneux, argileux",
+      "feuillage": "Persistant",
+      "floraison": "Juillet à septembre",
+      "fleurs": "Blanc",
+      "source": "https://www.conservation-nature.fr/plante/yucca-elephantipes/"
     },
     {
       "id": 24,
@@ -296,7 +407,15 @@
       "profil": "modere",
       "lumiere": "soleil",
       "craint_sur_arrosage": false,
-      "conseil": "Feuilles ternes ou tombantes : manque d'eau. Aime la lumiere vive."
+      "conseil": "Feuilles ternes ou tombantes : manque d'eau. Aime la lumiere vive.",
+      "famille": "Euphorbiaceae",
+      "categorie": "Arbuste (vivace)",
+      "rusticite": "Gélive",
+      "sol": "Humifère",
+      "feuillage": "Persistant",
+      "floraison": "Juin à août",
+      "fleurs": "Blanc",
+      "source": "https://www.conservation-nature.fr/plante/codiaeum-variegatum/"
     },
     {
       "id": 26,
@@ -307,7 +426,15 @@
       "profil": "modere",
       "lumiere": "lumiere indirecte",
       "craint_sur_arrosage": true,
-      "conseil": "Laisser secher le dessus avant d'arroser. Deteste les courants d'air."
+      "conseil": "Laisser secher le dessus avant d'arroser. Deteste les courants d'air.",
+      "famille": "Araliaceae",
+      "categorie": "Arbre (vivace)",
+      "rusticite": "Gélive",
+      "sol": "Sableux, limoneux",
+      "feuillage": "Persistant",
+      "floraison": "Février, Mars, Avril, Juillet, Août, Septembre, Octobre",
+      "fleurs": "Jaune, rouge",
+      "source": "https://www.conservation-nature.fr/plante/schefflera-arboricola/"
     },
     {
       "id": 27,
@@ -318,7 +445,15 @@
       "profil": "faible",
       "lumiere": "ombre",
       "craint_sur_arrosage": true,
-      "conseil": "Une des rares plantes qui supporte un couloir sombre. Arrosage parcimonieux."
+      "conseil": "Une des rares plantes qui supporte un couloir sombre. Arrosage parcimonieux.",
+      "famille": "Convallariaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Rustique",
+      "sol": "Sableux, limoneux, argileux",
+      "feuillage": "Persistant",
+      "floraison": "Février à avril",
+      "fleurs": "Blanc",
+      "source": "https://www.conservation-nature.fr/plante/aspidistra-elatior/"
     },
     {
       "id": 28,
@@ -329,7 +464,15 @@
       "profil": "modere",
       "lumiere": "mi-ombre",
       "craint_sur_arrosage": false,
-      "conseil": "Pousse vite et signale la soif par des tiges molles. Arrosage modere et suivi."
+      "conseil": "Pousse vite et signale la soif par des tiges molles. Arrosage modere et suivi.",
+      "famille": "Commelinaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "sol": "Humifère",
+      "feuillage": "Persistant",
+      "floraison": "Juillet à septembre",
+      "fleurs": "Rose, blanc",
+      "source": "https://www.conservation-nature.fr/plante/tradescantia-zebrina/"
     },
     {
       "id": 29,
@@ -340,7 +483,15 @@
       "profil": "modere",
       "lumiere": "mi-ombre",
       "craint_sur_arrosage": false,
-      "conseil": "Feuilles qui brunissent = air trop sec, pas soif. Terre fraiche sans exces."
+      "conseil": "Feuilles qui brunissent = air trop sec, pas soif. Terre fraiche sans exces.",
+      "famille": "Arecaceae",
+      "categorie": "Palmier (vivace)",
+      "rusticite": "Semi-rustique",
+      "sol": "Sableux, limoneux, humifère",
+      "feuillage": "Persistant",
+      "floraison": "Juin à août",
+      "fleurs": "Jaune, vert, blanc",
+      "source": "https://www.conservation-nature.fr/plante/howea-forsteriana/"
     },
     {
       "id": 30,
@@ -351,7 +502,14 @@
       "profil": "modere",
       "lumiere": "lumiere indirecte",
       "craint_sur_arrosage": false,
-      "conseil": "Boit regulierement. Craint surtout l'air sec et le calcaire."
+      "conseil": "Boit regulierement. Craint surtout l'air sec et le calcaire.",
+      "famille": "Arecaceae",
+      "categorie": "Palmier (vivace)",
+      "rusticite": "Gélive",
+      "sol": "Sableux, limoneux",
+      "feuillage": "Persistant",
+      "fleurs": "Blanc",
+      "source": "https://www.conservation-nature.fr/plante/areca-triandra/"
     },
     {
       "id": 31,
@@ -362,7 +520,13 @@
       "profil": "frequent",
       "lumiere": "mi-ombre",
       "craint_sur_arrosage": false,
-      "conseil": "Terre toujours fraiche. Ne pas laisser secher plus d'un jour."
+      "conseil": "Terre toujours fraiche. Ne pas laisser secher plus d'un jour.",
+      "famille": "Polypodiaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "sol": "Humifère",
+      "feuillage": "Persistant",
+      "source": "https://www.conservation-nature.fr/plante/nephrolepis-exaltata/"
     },
     {
       "id": 32,
@@ -373,7 +537,15 @@
       "profil": "modere",
       "lumiere": "lumiere indirecte",
       "craint_sur_arrosage": true,
-      "conseil": "Se replie la nuit, c'est normal. Rentrera en repos si on l'oublie trop longtemps."
+      "conseil": "Se replie la nuit, c'est normal. Rentrera en repos si on l'oublie trop longtemps.",
+      "famille": "Oxalidaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Semi-rustique",
+      "sol": "Limoneux, caillouteux, sableux",
+      "feuillage": "Caduc",
+      "floraison": "Avril à juillet",
+      "fleurs": "Rose",
+      "source": "https://www.conservation-nature.fr/plante/oxalis-triangularis/"
     },
     {
       "id": 33,
@@ -395,7 +567,14 @@
       "profil": "rare",
       "lumiere": "mi-ombre",
       "craint_sur_arrosage": true,
-      "conseil": "Feuilles rabbougries = manque d'eau. Laisser secher entre deux arrosages."
+      "conseil": "Feuilles rabbougries = manque d'eau. Laisser secher entre deux arrosages.",
+      "famille": "Aloaceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Gélive",
+      "feuillage": "Persistant",
+      "floraison": "Avril, Juin, Juillet, Août",
+      "fleurs": "Blanc",
+      "source": "https://www.conservation-nature.fr/plante/haworthia-fasciata/"
     },
     {
       "id": 35,
@@ -406,7 +585,15 @@
       "profil": "rare",
       "lumiere": "soleil",
       "craint_sur_arrosage": true,
-      "conseil": "Ne jamais arroser sur la rosette : l'eau stagnante au coeur fait pourrir la plante."
+      "conseil": "Ne jamais arroser sur la rosette : l'eau stagnante au coeur fait pourrir la plante.",
+      "famille": "Crassulaceae",
+      "categorie": "Arbuste (vivace)",
+      "rusticite": "Semi-rustique",
+      "sol": "Sableux",
+      "feuillage": "Persistant",
+      "floraison": "Mars à juillet",
+      "fleurs": "Rose, rouge, jaune, orange",
+      "source": "https://www.conservation-nature.fr/plante/echeveria-elegans/"
     },
     {
       "id": 36,
@@ -417,7 +604,15 @@
       "profil": "frequent",
       "lumiere": "soleil",
       "craint_sur_arrosage": false,
-      "conseil": "Terre fraiche regulierement, laisser secher la couche superficielle. Fleurit en lumiere vive."
+      "conseil": "Terre fraiche regulierement, laisser secher la couche superficielle. Fleurit en lumiere vive.",
+      "famille": "Asteraceae",
+      "categorie": "Plante vivace",
+      "rusticite": "Semi-rustique",
+      "sol": "Limoneux, caillouteux",
+      "feuillage": "Persistant",
+      "floraison": "Mai à octobre",
+      "fleurs": "Blanc, jaune, rose",
+      "source": "https://www.conservation-nature.fr/plante/argyranthemum-frutescens/"
     },
     {
       "id": 37,
@@ -428,7 +623,15 @@
       "profil": "faible",
       "lumiere": "soleil",
       "craint_sur_arrosage": true,
-      "conseil": "Prefere la secheresse a l'eau. Un pot sans drainage la fait noyer."
+      "conseil": "Prefere la secheresse a l'eau. Un pot sans drainage la fait noyer.",
+      "famille": "Lamiaceae",
+      "categorie": "Plante médicinale (vivace)",
+      "rusticite": "Rustique",
+      "sol": "Sableux, limoneux, argileux",
+      "feuillage": "Persistant",
+      "floraison": "Juin à septembre",
+      "fleurs": "Violet",
+      "source": "https://www.conservation-nature.fr/plante/lavandula-angustifolia/"
     },
     {
       "id": 38,
@@ -439,7 +642,15 @@
       "profil": "faible",
       "lumiere": "soleil",
       "craint_sur_arrosage": true,
-      "conseil": "Mediterraneen : secheresse et soleil. Arroser tue plus de romarins que le froid."
+      "conseil": "Mediterraneen : secheresse et soleil. Arroser tue plus de romarins que le froid.",
+      "famille": "Lamiaceae",
+      "categorie": "Plante aromatique (vivace)",
+      "rusticite": "Semi-rustique",
+      "sol": "Sableux, limoneux",
+      "feuillage": "Persistant",
+      "floraison": "Mai à juin",
+      "fleurs": "Bleu",
+      "source": "https://www.conservation-nature.fr/plante/rosmarinus-officinalis/"
     },
     {
       "id": 39,
@@ -450,7 +661,15 @@
       "profil": "faible",
       "lumiere": "soleil",
       "craint_sur_arrosage": true,
-      "conseil": "Tolere tres bien la secheresse. Prefere etre oublie qu'inonde."
+      "conseil": "Tolere tres bien la secheresse. Prefere etre oublie qu'inonde.",
+      "famille": "Lamiaceae",
+      "categorie": "Plante aromatique (vivace)",
+      "rusticite": "Rustique",
+      "sol": "Limoneux",
+      "feuillage": "Persistant",
+      "floraison": "Juin à août",
+      "fleurs": "Violet, blanc, rose",
+      "source": "https://www.conservation-nature.fr/plante/thymus-vulgaris/"
     }
   ]
 }

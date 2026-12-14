@@ -226,6 +226,7 @@ static bool decoder(const char *texte, size_t longueur)
         tmp[k].sol         = chaine_ou_null(item, "sol");
         tmp[k].feuillage   = chaine_ou_null(item, "feuillage");
         tmp[k].floraison   = chaine_ou_null(item, "floraison");
+        tmp[k].fleurs      = chaine_ou_null(item, "fleurs");
         tmp[k].origine     = chaine_ou_null(item, "origine");
         tmp[k].description = chaine_ou_null(item, "description");
         tmp[k].source      = chaine_ou_null(item, "source");

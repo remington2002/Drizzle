@@ -52,6 +52,7 @@ typedef struct {
     const char *sol;
     const char *feuillage;
     const char *floraison;
+    const char *fleurs;
     const char *origine;
     const char *description;
     const char *source;
