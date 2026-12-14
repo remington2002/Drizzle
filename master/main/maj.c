@@ -27,7 +27,17 @@ static const char *TAG = "maj";
 
 static char s_reponse[REPONSE_MAX];
 static int  s_reponse_len = 0;
-static char s_version_dispo[24] = {0};
+static char s_version_dispo[24] = {0};    /* seulement si plus recente */
+/* Ce que GitHub publie, que ce soit plus recent ou non. Il faut les deux :
+   « aucune release » et « la meme version » ne veulent pas dire la meme chose,
+   et l'utilisateur qui installe un kit doit pouvoir voir ce qui existe. */
+static char s_version_distante[24] = {0};
+
+/* Verrou d'arrosage. Volatile : lu par les taches HTTP et mesure, ecrit par la
+   tache de mise a jour. Un bool suffit -- il n'y a pas d'etat intermediaire a
+   proteger, et deux ecritures concurrentes disent la meme chose. */
+static volatile bool s_arrosage_verrouille = false;
+static char s_verrou_raison[48] = {0};
 
 /* Heure de la derniere interrogation reussie, en ms depuis le demarrage.
    0 = jamais interroge. L'interface s'en sert pour dire « verifie il y a
@@ -130,6 +140,8 @@ static bool verifier_une_fois(const char *depot)
     s_derniere_verif_ms = esp_timer_get_time() / 1000;
     if (statut != 200) {
         /* 404 = aucune release publiee. Ce n'est pas une panne. */
+        s_version_distante[0] = '\0';
+        s_version_dispo[0] = '\0';
         ESP_LOGI(TAG, "GitHub repond %d (aucune release ?)", statut);
         return false;
     }
@@ -141,6 +153,7 @@ static bool verifier_une_fois(const char *depot)
     }
 
     maj_comparaison_t c = maj_comparer(ARROSAGE_VERSION, tag);
+    snprintf(s_version_distante, sizeof(s_version_distante), "%s", tag);
     ESP_LOGI(TAG, "locale %s, GitHub %s", ARROSAGE_VERSION, tag);
 
     if (c == MAJ_PLUS_RECENTE) {
@@ -212,6 +225,43 @@ esp_err_t maj_demarrer(const char *depot)
     /* 8 Ko de pile : une requete TLS plus l'analyse de la reponse. */
     BaseType_t ok = xTaskCreate(tache_maj, "maj", 8192, (void *)depot, 2, NULL);
     return (ok == pdPASS) ? ESP_OK : ESP_ERR_NO_MEM;
+}
+
+void maj_verrouiller_arrosage(bool verrouille, const char *raison)
+{
+    if (s_arrosage_verrouille == verrouille) {
+        return;
+    }
+    s_arrosage_verrouille = verrouille;
+    snprintf(s_verrou_raison, sizeof(s_verrou_raison), "%s",
+             (raison != NULL) ? raison : "");
+    /* Journalise : si un sol se desseche, on doit pouvoir prouver que la pompe
+       etait suspendue par une mise a jour et non par une panne. */
+    /* A la levee, la raison ne veut plus rien dire : « arrosage rendu :
+       mise a jour » se lirait comme une seconde suspension. */
+    if (verrouille) {
+        journal_noter("arrosage suspendu : %s",
+                      s_verrou_raison[0] ? s_verrou_raison : "mise a jour");
+    } else {
+        journal_noter("arrosage rendu");
+    }
+    ESP_LOGW(TAG, "arrosage %s (%s)", verrouille ? "suspendu" : "rendu",
+             s_verrou_raison[0] ? s_verrou_raison : "-");
+}
+
+bool maj_arrosage_verrouille(void)
+{
+    return s_arrosage_verrouille;
+}
+
+const char *maj_verrou_raison(void)
+{
+    return s_verrou_raison;
+}
+
+const char *maj_version_distante(void)
+{
+    return s_version_distante;
 }
 
 const char *maj_version_disponible(void)

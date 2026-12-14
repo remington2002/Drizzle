@@ -102,6 +102,9 @@ def main():
     dire("2. tests et catalogue")
     lancer(["cmd", "/c", os.path.join(RACINE, "tests", "host", "run.bat")])
     lancer([sys.executable, os.path.join(RACINE, "tools", "verifier_catalogue.py")])
+    # Les regles non negociables, verifiees mecaniquement : un « pas d'arrosage
+    # pendant une mise a jour » qui repose sur la vigilance ne tient pas.
+    lancer([sys.executable, os.path.join(RACINE, "tools", "verifier_regles.py")])
 
     dire("3. secrets et adresses privees")
     # Meme controle que celui d'AGENTS.md, mais execute par le script : une

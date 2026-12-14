@@ -11,6 +11,8 @@
     --bg:#f6f7f4; --card:#ffffff; --ink:#1d211d; --muted:#6b736b; --line:#e2e5df;
     --green:#2f7d4f; --green-soft:#e6f2ea; --amber:#b8730c; --amber-soft:#fdf1de;
     --blue:#2c5f8a; --blue-soft:#e7f0f7; --red:#a63a2b; --red-soft:#fbe9e6;
+    /* etat suspendu, volontaire : ni une panne ni un avertissement */
+    --off-soft:#eceae4; --off-ink:#4a4a44;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);
@@ -40,6 +42,9 @@
   .banner{display:flex;align-items:center;gap:12px;background:var(--blue-soft);border:1px solid #cfe0ee;
     border-radius:10px;padding:12px 15px;margin-bottom:18px;font-size:13.5px;color:#22455f}
   .banner b{font-weight:650}
+  /* Meme gabarit, autre sens : une suspension d'arrosage n'est pas une alerte
+     bleue, elle doit se lire comme un etat assume. */
+  .banner-off{background:var(--off-soft);border-color:#dcd9d0;color:var(--off-ink)}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:14px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px;
     display:flex;flex-direction:column;gap:12px}
@@ -191,6 +196,12 @@
 
     <div class="banner" id="bandeau" style="display:none">
       <span>⏳</span><div id="bandeau-txt"></div>
+    </div>
+
+    <!-- Arrosage suspendu par une mise a jour : visible sur la page des pots,
+         parce que c'est la qu'on regarde si une plante a soif. -->
+    <div class="banner banner-off" id="bandeau-arrosage" style="display:none">
+      <span>⏸</span><div id="bandeau-texte"></div>
     </div>
 
     <div id="zone"></div>
@@ -804,11 +815,27 @@ function peindreReglages(j) {
      mensonge, et c'est exactement ce que faisait la carte avant. */
   const distante = document.getElementById('maj-distante');
   if (j.maj.dispo) {
-    distante.textContent = 'v' + j.maj.dispo;
+    distante.textContent = j.maj.dispo;
   } else if (j.maj.verifie_s < 0) {
     distante.textContent = 'pas encore vérifié';
+  } else if (j.maj.distante) {
+    /* Meme numero des deux cotes : c'est le cas normal, et il ne doit pas
+       s'afficher comme une absence. */
+    distante.textContent = j.maj.distante + ' — à jour';
   } else {
     distante.textContent = 'aucune release publiée';
+  }
+
+  /* Arrosage suspendu : ca doit se voir sur la page ou l'on regarde ses pots,
+     pas seulement dans le journal. */
+  const bandeau = document.getElementById('bandeau-arrosage');
+  if (bandeau) {
+    bandeau.style.display = j.arrosage && j.arrosage.verrouille ? '' : 'none';
+    if (j.arrosage && j.arrosage.verrouille) {
+      document.getElementById('bandeau-texte').textContent =
+        'Arrosage suspendu : ' + (j.arrosage.raison || 'mise a jour') +
+        '. Aucune pompe ne tourne pendant une mise a jour.';
+    }
   }
 
   document.getElementById('maj-dispo').textContent = j.maj.dispo

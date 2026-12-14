@@ -83,3 +83,16 @@ testable pour de vrai.
 - Tests sans matériel : `tests/host/run.bat` (55 tests) + `python tools/verifier_catalogue.py`
   (les contrôles du catalogue ont suivi la donnée : elle vit dans le JSON, plus dans une table C)
 - Dépôt public : `github.com/remington2002/Drizzle`
+
+## Versionnement et publication
+
+- La version vit dans `components/arrosage_common/include/version.h` ; le tag
+  Git doit lui correspondre (`v0.1.0`), `tools/version.py --check` le vérifie.
+- `tools/publier_release.py` publie : tests, catalogue, règles, secrets, build,
+  empreintes, manifeste `drizzle-<v>.json`, tag, release. Il refuse de publier
+  si une vérification échoue.
+- Release publiée : `v0.1.0` (maître 1 232 352 o, nœud 1 013 616 o).
+- **Arrosage suspendu pendant une mise à jour** : verrou dans le maître, épreuve
+  obligatoire décrite dans `docs/EPREUVE-MAJ.md`, contrôlée par
+  `tools/verifier_regles.py` (un `decide_action` avec un booléen en dur fait
+  échouer la publication).

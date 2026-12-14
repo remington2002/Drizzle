@@ -93,6 +93,31 @@ static pot_t *trouver_ou_creer(const char *nom)
     return p;
 }
 
+/* Une seule fonction decide, et elle interroge toujours le verrou de mise a
+   jour. Deux appels a decide_action avec un booleen en dur, c'est la porte
+   ouverte a un oubli : c'est exactement comme ca que le garde-fou a dormi
+   jusqu'ici. */
+static action_t action_pour(const pot_t *p)
+{
+    if (!p->configure || p->humidite_lissee < 0) {
+        return ACTION_RIEN;
+    }
+    return decide_action(&p->cfg, (uint8_t)p->humidite_lissee,
+                         maj_arrosage_verrouille());
+}
+
+/* Recalcule l'action de tous les pots. Un verrou qui ne prend effet qu'a la
+   mesure suivante (2 s, mais 2 s de trop) laisserait une pompe demarrer apres
+   l'annonce de l'arret. */
+static void recalculer_actions(void)
+{
+    xSemaphoreTake(s_verrou, portMAX_DELAY);
+    for (int i = 0; i < s_nb_pots; i++) {
+        s_pots[i].action = action_pour(&s_pots[i]);
+    }
+    xSemaphoreGive(s_verrou);
+}
+
 esp_err_t etat_maj(const char *nom, int humidite, int brut,
                    int humidite_lissee, int brut_lisse, bool arrosage)
 {
@@ -142,15 +167,11 @@ esp_err_t etat_maj(const char *nom, int humidite, int brut,
 
     /* La decision est recalculee a chaque mesure. Si aucune espece n'a ete
        choisie, on ne decide rien : un pot sans espece ne doit pas arroser. */
-    p->action = ACTION_RIEN;
-    if (p->configure && humidite >= 0) {
-        /* Les seuils viennent du pot, pas du catalogue : une purge ou une mise
-           a jour du catalogue ne peut donc pas changer l'arrosage d'une plante
-           deja installee.
-           On decide sur la moyenne : un pic de bruit de quelques comptes ne
-           doit pas ouvrir une pompe. */
-        p->action = decide_action(&p->cfg, (uint8_t)p->humidite_lissee, false);
-    }
+    /* Les seuils viennent du pot, pas du catalogue : une purge ou une mise a
+       jour du catalogue ne peut donc pas changer l'arrosage d'une plante deja
+       installee. On decide sur la moyenne : un pic de bruit de quelques
+       comptes ne doit pas ouvrir une pompe. */
+    p->action = action_pour(p);
 
     xSemaphoreGive(s_verrou);
     return ESP_OK;
@@ -232,12 +253,21 @@ static esp_err_t api_etat(httpd_req_t *req)
        change de forme selon les donnees est le meilleur moyen d'oublier un
        guillemet et de servir un JSON invalide. */
     const char *dispo = maj_version_disponible();
+    const char *distante = maj_version_distante();
+    /* distante = ce que GitHub publie, meme si c'est la meme version que la
+       notre. Sans elle, « aucune release » et « a jour » s'affichaient pareil. */
     if (dispo != NULL) {
         snprintf(json + p, sizeof(json) - p,
-                 "],\"version\":\"%s\",\"maj\":\"%s\"}", ARROSAGE_VERSION, dispo);
+                 "],\"version\":\"%s\",\"maj\":\"%s\",\"distante\":\"%s\","
+                 "\"arrosage\":{\"verrouille\":%s,\"raison\":\"%s\"}}",
+                 ARROSAGE_VERSION, dispo, distante,
+                 maj_arrosage_verrouille() ? "true" : "false", maj_verrou_raison());
     } else {
         snprintf(json + p, sizeof(json) - p,
-                 "],\"version\":\"%s\",\"maj\":null}", ARROSAGE_VERSION);
+                 "],\"version\":\"%s\",\"maj\":null,\"distante\":\"%s\","
+                 "\"arrosage\":{\"verrouille\":%s,\"raison\":\"%s\"}}",
+                 ARROSAGE_VERSION, distante,
+                 maj_arrosage_verrouille() ? "true" : "false", maj_verrou_raison());
     }
 
     httpd_resp_set_type(req, "application/json");
@@ -519,9 +549,7 @@ static esp_err_t api_espece(httpd_req_t *req)
     /* Recalcul immediat : sans ca, l'interface afficherait l'ancienne decision
        jusqu'a la mesure suivante, et l'utilisateur croirait que rien n'a pris. */
     /* La decision se prend sur la moyenne, pas sur l'instantane. */
-    p_pot->action = (p_pot->humidite_lissee >= 0)
-                    ? decide_action(&p_pot->cfg, (uint8_t)p_pot->humidite_lissee, false)
-                    : ACTION_RIEN;
+    p_pot->action = action_pour(p_pot);
     char nom_pour_nvs[sizeof(p_pot->nom)];
     memcpy(nom_pour_nvs, p_pot->nom, sizeof(nom_pour_nvs));
     char etiquette[sizeof(p_pot->etiquette)] = { 0 };
@@ -597,14 +625,15 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
         ssid = "";
     }
 
-    char tampon[576];
+    char tampon[768];
     int n = snprintf(tampon, sizeof tampon,
                      "{\"version\":\"%s\",\"uptime_s\":%lld,"
                      "\"maj\":{\"auto\":%s,\"jours\":%u,\"heure\":%u,"
-                     "\"verifie_s\":%lld,\"dispo\":%s},"
+                     "\"verifie_s\":%lld,\"dispo\":%s,\"distante\":\"%s\"},"
                      "\"catalogue\":{\"version\":%u,\"origine\":\"%s\",\"total\":%u,"
                      "\"en_ligne\":%s},"
                      "\"appairage\":{\"restant_s\":%d},"
+                     "\"arrosage\":{\"verrouille\":%s,\"raison\":\"%s\"},"
                      "\"reseau\":{\"ip\":\"%s\",\"ssid\":\"%s\"},"
                      "\"message\":\"%s\"}",
                      ARROSAGE_VERSION,
@@ -614,11 +643,13 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
                      (unsigned)reglages_maj_heure(),
                      (long long)maj_derniere_verification_s(),
                      dispo,
+                     maj_version_distante(),
                      (unsigned)version_catalogue,
                      "en ligne",
                      (unsigned)total_catalogue,
                      catalogue_connu ? "true" : "false",
                      appairage_fenetre_ouverte() ? appairage_secondes_restantes() : 0,
+                     maj_arrosage_verrouille() ? "true" : "false", maj_verrou_raison(),
                      ip, ssid,
                      message ? message : "");
     if (n <= 0 || n >= (int)sizeof tampon) {
@@ -714,6 +745,19 @@ static esp_err_t api_reglages(httpd_req_t *req)
             if (strcmp(valeur, "maj") == 0) {
                 maj_verifier_maintenant();
                 message = "verification demandee";
+            } else if (strcmp(valeur, "maj_debut") == 0) {
+                /* Premier geste d'une installation : on coupe l'arrosage AVANT
+                   de toucher a la flash. Ces deux routes sont les points
+                   d'accroche que le code d'installation appellera ; les
+                   exposer permet de les eprouver sans attendre une vraie
+                   release. */
+                maj_verrouiller_arrosage(true, "mise a jour en cours");
+                recalculer_actions();
+                message = "arrosage suspendu : mise a jour";
+            } else if (strcmp(valeur, "maj_fin") == 0) {
+                maj_verrouiller_arrosage(false, NULL);
+                recalculer_actions();
+                message = "arrosage rendu";
             } else if (strcmp(valeur, "appairage") == 0) {
                 appairage_ouvrir_fenetre();
                 message = "fenetre ouverte 120 s : appuyez 3 s sur le bouton du pot";

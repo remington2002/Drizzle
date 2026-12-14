@@ -49,6 +49,10 @@ maj_comparaison_t maj_comparer(const char *actuelle, const char *candidate);
 esp_err_t maj_demarrer(const char *depot);
 
 /** Version la plus recente connue, ou NULL si jamais verifie. */
+/** Ce que GitHub publie, que ce soit plus recent ou non ("" si aucune release). */
+const char *maj_version_distante(void);
+
+/** Version plus recente a installer, ou NULL. */
 const char *maj_version_disponible(void);
 
 /**
@@ -62,3 +66,23 @@ int64_t maj_derniere_verification_s(void);
 
 /** Demande une verification immediate, sans attendre l'heure suivante. */
 void maj_verifier_maintenant(void);
+
+/**
+ * Verrou d'arrosage : a poser des le declenchement d'une mise a jour.
+ *
+ * Regle non negociable du projet : aucune pompe ne doit tourner pendant qu'une
+ * flash s'ecrit. Le noeud redemarre au milieu du cycle, la pompe reste
+ * alimentee et le sol est noye sans que personne ne le voie. Le verrou est
+ * volontairement dans le maitre : un seul endroit decide, et l'interface peut
+ * dire pourquoi l'arrosage est suspendu.
+ *
+ * @param verrouille true pour suspendre, false pour rendre l'arrosage
+ * @param raison courte phrase affichee a l'utilisateur (peut etre NULL)
+ */
+void maj_verrouiller_arrosage(bool verrouille, const char *raison);
+
+/** Vrai si l'arrosage est suspendu par une mise a jour en cours. */
+bool maj_arrosage_verrouille(void);
+
+/** Pourquoi il est suspendu, ou "" (jamais NULL). */
+const char *maj_verrou_raison(void);

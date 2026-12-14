@@ -84,6 +84,9 @@ Les valeurs d'exemple assumées sont `192.168.1.100` (maître), `192.168.4.1`
 ## Non négociable
 
 - Le nœud ne dort **jamais** pendant qu'une pompe tourne.
+- **Tous les arrosages s'arrêtent au déclenchement d'une mise à jour**, et
+  chaque version est éprouvée comme ça (`docs/EPREUVE-MAJ.md`). Une pompe qui
+  tourne pendant un flash noie la plante sans que personne ne le voie.
 - Pas d'OTA pendant un arrosage en cours ; signature d'image obligatoire.
 - Un seuil en % sans calibration 2 points ne veut rien dire.
 - L'identité vit dans le maître, jamais dans la carte.
