@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Se referme et s'affaisse pour reclamer de l'eau -- presque un capteur naturel.",
+ "craint_sur_arrosage": false,
+ "famille": "Araceae",
+ "feuillage": "Persistant",
+ "fleurs": "Blanc",
+ "floraison": "Avril à juillet",
+ "id": 10,
+ "libelle": "Fleur de lune (Spathiphyllum)",
+ "lumiere": "mi-ombre",
+ "nom": "spathiphyllum",
+ "profil": "modere",
+ "rusticite": "Gélive",
+ "seuil_arret": 50,
+ "seuil_arrosage": 30,
+ "sol": "Sableux, limoneux",
+ "source": "https://www.conservation-nature.fr/plante/spathiphyllum-wallisii/"
+}

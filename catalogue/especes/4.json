@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Supporte l'ombre et plusieurs semaines sans eau. Ne pas arroser avant secheresse complete.",
+ "craint_sur_arrosage": true,
+ "famille": "Agavaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Blanc, orange",
+ "floraison": "Avril à juillet",
+ "id": 4,
+ "libelle": "Langue de belle-mere (Sansevieria)",
+ "lumiere": "ombre",
+ "nom": "sansevieria",
+ "profil": "faible",
+ "rusticite": "Gélive",
+ "seuil_arret": 30,
+ "seuil_arrosage": 10,
+ "sol": "Limoneux, caillouteux, sableux",
+ "source": "https://www.conservation-nature.fr/plante/sansevieria-trifasciata/"
+}

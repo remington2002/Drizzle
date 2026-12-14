@@ -1,0 +1,17 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Ne jamais laisser secher : terre fraiche en permanence. Craint surtout l'air sec.",
+ "craint_sur_arrosage": false,
+ "famille": "Polypodiaceae",
+ "feuillage": "Persistant",
+ "id": 13,
+ "libelle": "Fougere (Nephrolepis)",
+ "lumiere": "mi-ombre",
+ "nom": "fougere",
+ "profil": "frequent",
+ "rusticite": "Gélive",
+ "seuil_arret": 60,
+ "seuil_arrosage": 40,
+ "sol": "Humifère",
+ "source": "https://www.conservation-nature.fr/plante/nephrolepis-exaltata/"
+}

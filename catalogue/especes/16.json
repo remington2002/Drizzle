@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante potagère (annuelle)",
+ "conseil": "Boit beaucoup et flagne vite. Au soleil, verifier tous les deux jours.",
+ "craint_sur_arrosage": false,
+ "famille": "Lamiaceae",
+ "feuillage": "Caduc",
+ "fleurs": "Blanc, rose",
+ "floraison": "Juin à septembre",
+ "id": 16,
+ "libelle": "Basilic",
+ "lumiere": "soleil",
+ "nom": "basilic",
+ "profil": "frequent",
+ "rusticite": "Gélive",
+ "seuil_arret": 65,
+ "seuil_arrosage": 45,
+ "sol": "Limoneux",
+ "source": "https://www.conservation-nature.fr/plante/ocimum-basilicum/"
+}

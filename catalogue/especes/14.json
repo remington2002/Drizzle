@@ -1,0 +1,11 @@
+{
+ "conseil": "Terre legerement fraiche, jamais detrempee. Sensible a l'eau calcaire et a l'air sec.",
+ "craint_sur_arrosage": true,
+ "id": 14,
+ "libelle": "Calathea",
+ "lumiere": "ombre",
+ "nom": "calathea",
+ "profil": "frequent",
+ "seuil_arret": 60,
+ "seuil_arrosage": 40
+}

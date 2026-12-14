@@ -1,0 +1,5 @@
+20|peperomia|Peperomia
+18|philodendron|Philodendron
+19|pilea|Pilea (plante monnaie chinoise)
+2|plante-grasse|Plante grasse / succulente
+6|pothos|Pothos (Epipremnum)

@@ -1,0 +1,11 @@
+{
+ "conseil": "Laisser secher completement. Un cactus meurt d'exces d'eau, pas de soif.",
+ "craint_sur_arrosage": true,
+ "id": 1,
+ "libelle": "Cactus",
+ "lumiere": "soleil",
+ "nom": "cactus",
+ "profil": "rare",
+ "seuil_arret": 25,
+ "seuil_arrosage": 8
+}

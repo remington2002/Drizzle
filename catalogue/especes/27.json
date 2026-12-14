@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Une des rares plantes qui supporte un couloir sombre. Arrosage parcimonieux.",
+ "craint_sur_arrosage": true,
+ "famille": "Convallariaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Blanc",
+ "floraison": "Février à avril",
+ "id": 27,
+ "libelle": "Aspidistra (fleur de fer)",
+ "lumiere": "ombre",
+ "nom": "aspidistra",
+ "profil": "faible",
+ "rusticite": "Rustique",
+ "seuil_arret": 35,
+ "seuil_arrosage": 15,
+ "sol": "Sableux, limoneux, argileux",
+ "source": "https://www.conservation-nature.fr/plante/aspidistra-elatior/"
+}

@@ -1,0 +1,5 @@
+11|aglaonema|Aglaonema
+3|aloe|Aloe vera
+22|anthurium|Anthurium
+30|areca|Areca (palmier)
+27|aspidistra|Aspidistra (fleur de fer)

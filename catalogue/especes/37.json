@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante médicinale (vivace)",
+ "conseil": "Prefere la secheresse a l'eau. Un pot sans drainage la fait noyer.",
+ "craint_sur_arrosage": true,
+ "famille": "Lamiaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Violet",
+ "floraison": "Juin à septembre",
+ "id": 37,
+ "libelle": "Lavande (pot)",
+ "lumiere": "soleil",
+ "nom": "lavande",
+ "profil": "faible",
+ "rusticite": "Rustique",
+ "seuil_arret": 35,
+ "seuil_arrosage": 15,
+ "sol": "Sableux, limoneux, argileux",
+ "source": "https://www.conservation-nature.fr/plante/lavandula-angustifolia/"
+}

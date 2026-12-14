@@ -259,6 +259,16 @@
           <span class="aide">à</span>
           <select id="maj-heure" class="heure" onchange="changerHeure(this.value)"></select>
         </div>
+        <!-- Deux lignes, pas une phrase : « installée » et « sur GitHub » se
+             comparent d'un coup d'oeil. -->
+        <div class="ligne">
+          <span class="aide">installée</span>
+          <span class="valeur" id="maj-locale">—</span>
+        </div>
+        <div class="ligne">
+          <span class="aide">sur GitHub</span>
+          <span class="valeur" id="maj-distante">—</span>
+        </div>
         <div class="ligne">
           <span class="aide" id="maj-quand">—</span>
           <button class="btn" onclick="verifierMaj()">Vérifier maintenant</button>
@@ -780,9 +790,22 @@ function peindreReglages(j) {
     ? 'dernière vérification : ' + (j.maj.verifie_s < 0 ? 'jamais' : duree(j.maj.verifie_s))
     : (j.maj.jours === 0 ? 'aucun jour coché : jamais' 
                          : 'vérification automatique arrêtée');
+  document.getElementById('maj-locale').textContent = 'v' + j.version;
+  /* « pas encore vérifié » et « aucune release » ne veulent pas dire la même
+     chose : afficher « à jour » sans avoir interrogé GitHub serait un
+     mensonge, et c'est exactement ce que faisait la carte avant. */
+  const distante = document.getElementById('maj-distante');
+  if (j.maj.dispo) {
+    distante.textContent = 'v' + j.maj.dispo;
+  } else if (j.maj.verifie_s < 0) {
+    distante.textContent = 'pas encore vérifié';
+  } else {
+    distante.textContent = 'aucune release publiée';
+  }
+
   document.getElementById('maj-dispo').textContent = j.maj.dispo
-    ? 'version ' + j.maj.dispo + ' disponible sur GitHub (installation pas encore automatisée)'
-    : (j.maj.verifie_s < 0 ? '' : 'aucune version plus récente');
+    ? 'v' + j.maj.dispo + ' est disponible (installation pas encore automatisée)'
+    : '';
 
   const reste = j.appairage.restant_s;
   document.getElementById('pair-etat').textContent = reste > 0

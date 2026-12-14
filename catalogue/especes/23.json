@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Supporte tres bien la secheresse. Un pot sans drainage le tue plus vite que la soif.",
+ "craint_sur_arrosage": true,
+ "famille": "Agavaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Blanc",
+ "floraison": "Juillet à septembre",
+ "id": 23,
+ "libelle": "Yucca",
+ "lumiere": "soleil",
+ "nom": "yucca",
+ "profil": "rare",
+ "rusticite": "Gélive",
+ "seuil_arret": 30,
+ "seuil_arrosage": 12,
+ "sol": "Sableux, limoneux, argileux",
+ "source": "https://www.conservation-nature.fr/plante/yucca-elephantipes/"
+}

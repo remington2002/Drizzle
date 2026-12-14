@@ -1,0 +1,11 @@
+{
+ "conseil": "Terre legerement humide. Ne jamais laisser dans l'eau stagnante.",
+ "craint_sur_arrosage": true,
+ "id": 24,
+ "libelle": "Dieffenbachia",
+ "lumiere": "mi-ombre",
+ "nom": "dieffenbachia",
+ "profil": "modere",
+ "seuil_arret": 50,
+ "seuil_arrosage": 30
+}

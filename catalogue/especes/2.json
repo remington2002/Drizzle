@@ -1,0 +1,11 @@
+{
+ "conseil": "Laisser secher entre deux arrosages. Tremper la terre tue les racines.",
+ "craint_sur_arrosage": true,
+ "id": 2,
+ "libelle": "Plante grasse / succulente",
+ "lumiere": "soleil",
+ "nom": "plante-grasse",
+ "profil": "rare",
+ "seuil_arret": 30,
+ "seuil_arrosage": 10
+}

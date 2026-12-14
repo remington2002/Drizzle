@@ -1,0 +1,17 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Terre toujours fraiche. Ne pas laisser secher plus d'un jour.",
+ "craint_sur_arrosage": false,
+ "famille": "Polypodiaceae",
+ "feuillage": "Persistant",
+ "id": 31,
+ "libelle": "Fougere de Boston",
+ "lumiere": "mi-ombre",
+ "nom": "nephrolepis",
+ "profil": "frequent",
+ "rusticite": "Gélive",
+ "seuil_arret": 60,
+ "seuil_arrosage": 40,
+ "sol": "Humifère",
+ "source": "https://www.conservation-nature.fr/plante/nephrolepis-exaltata/"
+}

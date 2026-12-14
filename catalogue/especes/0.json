@@ -1,0 +1,11 @@
+{
+ "conseil": "Profil sur : arrosage modere, convient a la plupart des plantes vertes.",
+ "craint_sur_arrosage": false,
+ "id": 0,
+ "libelle": "Plante verte (generique)",
+ "lumiere": "lumiere indirecte",
+ "nom": "generique",
+ "profil": "modere",
+ "seuil_arret": 45,
+ "seuil_arrosage": 25
+}

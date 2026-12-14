@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante aromatique (vivace)",
+ "conseil": "Tolere tres bien la secheresse. Prefere etre oublie qu'inonde.",
+ "craint_sur_arrosage": true,
+ "famille": "Lamiaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Violet, blanc, rose",
+ "floraison": "Juin à août",
+ "id": 39,
+ "libelle": "Thym (pot)",
+ "lumiere": "soleil",
+ "nom": "thym",
+ "profil": "faible",
+ "rusticite": "Rustique",
+ "seuil_arret": 35,
+ "seuil_arrosage": 15,
+ "sol": "Limoneux",
+ "source": "https://www.conservation-nature.fr/plante/thymus-vulgaris/"
+}

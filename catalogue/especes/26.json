@@ -1,0 +1,19 @@
+{
+ "categorie": "Arbre (vivace)",
+ "conseil": "Laisser secher le dessus avant d'arroser. Deteste les courants d'air.",
+ "craint_sur_arrosage": true,
+ "famille": "Araliaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Jaune, rouge",
+ "floraison": "Février, Mars, Avril, Juillet, Août, Septembre, Octobre",
+ "id": 26,
+ "libelle": "Schefflera (arbre parapluie)",
+ "lumiere": "lumiere indirecte",
+ "nom": "schefflera",
+ "profil": "modere",
+ "rusticite": "Gélive",
+ "seuil_arret": 45,
+ "seuil_arrosage": 25,
+ "sol": "Sableux, limoneux",
+ "source": "https://www.conservation-nature.fr/plante/schefflera-arboricola/"
+}

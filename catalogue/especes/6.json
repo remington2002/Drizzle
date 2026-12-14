@@ -1,0 +1,11 @@
+{
+ "conseil": "Feuilles molles = soif. Feuilles jaunes = trop d'eau. Arroser quand le dessus est sec.",
+ "craint_sur_arrosage": true,
+ "id": 6,
+ "libelle": "Pothos (Epipremnum)",
+ "lumiere": "mi-ombre",
+ "nom": "pothos",
+ "profil": "faible",
+ "seuil_arret": 40,
+ "seuil_arrosage": 20
+}

@@ -1,0 +1,16 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Tiges molles et feuilles tombantes : trop d'eau ou pas assez de lumiere.",
+ "craint_sur_arrosage": true,
+ "famille": "Urticaceae",
+ "feuillage": "Persistant",
+ "id": 19,
+ "libelle": "Pilea (plante monnaie chinoise)",
+ "lumiere": "lumiere indirecte",
+ "nom": "pilea",
+ "profil": "modere",
+ "rusticite": "Gélive",
+ "seuil_arret": 50,
+ "seuil_arrosage": 30,
+ "source": "https://www.conservation-nature.fr/plante/pilea-peperomioides/"
+}

@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Feuilles repliees le soir est normal ; repliees le jour signifie soif.",
+ "craint_sur_arrosage": true,
+ "famille": "Marantaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Blanc",
+ "floraison": "Avril, Juillet, Août",
+ "id": 15,
+ "libelle": "Maranta (plante priere)",
+ "lumiere": "ombre",
+ "nom": "maranta",
+ "profil": "frequent",
+ "rusticite": "Gélive",
+ "seuil_arret": 60,
+ "seuil_arrosage": 40,
+ "sol": "Sableux, limoneux",
+ "source": "https://www.conservation-nature.fr/plante/maranta-leuconeura/"
+}

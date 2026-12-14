@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Terre toujours fraiche. Ne jamais laisser secher entre deux arrosages.",
+ "craint_sur_arrosage": false,
+ "famille": "Labiatae",
+ "feuillage": "Caduc",
+ "fleurs": "Violet, rose",
+ "floraison": "Juillet à septembre",
+ "id": 17,
+ "libelle": "Menthe",
+ "lumiere": "mi-ombre",
+ "nom": "menthe",
+ "profil": "constant",
+ "rusticite": "Rustique",
+ "seuil_arret": 70,
+ "seuil_arrosage": 45,
+ "sol": "Argileux, sableux, limoneux",
+ "source": "https://www.conservation-nature.fr/plante/mentha-spicata/"
+}

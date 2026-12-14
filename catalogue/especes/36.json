@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Terre fraiche regulierement, laisser secher la couche superficielle. Fleurit en lumiere vive.",
+ "craint_sur_arrosage": false,
+ "famille": "Asteraceae",
+ "feuillage": "Persistant",
+ "fleurs": "Blanc, jaune, rose",
+ "floraison": "Mai à octobre",
+ "id": 36,
+ "libelle": "Marguerite d'interieur",
+ "lumiere": "soleil",
+ "nom": "marguerite",
+ "profil": "frequent",
+ "rusticite": "Semi-rustique",
+ "seuil_arret": 55,
+ "seuil_arrosage": 35,
+ "sol": "Limoneux, caillouteux",
+ "source": "https://www.conservation-nature.fr/plante/argyranthemum-frutescens/"
+}

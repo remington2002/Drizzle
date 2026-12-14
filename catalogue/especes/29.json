@@ -1,0 +1,19 @@
+{
+ "categorie": "Palmier (vivace)",
+ "conseil": "Feuilles qui brunissent = air trop sec, pas soif. Terre fraiche sans exces.",
+ "craint_sur_arrosage": false,
+ "famille": "Arecaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Jaune, vert, blanc",
+ "floraison": "Juin à août",
+ "id": 29,
+ "libelle": "Kentia (palmier d'interieur)",
+ "lumiere": "mi-ombre",
+ "nom": "kentia",
+ "profil": "modere",
+ "rusticite": "Semi-rustique",
+ "seuil_arret": 45,
+ "seuil_arrosage": 25,
+ "sol": "Sableux, limoneux, humifère",
+ "source": "https://www.conservation-nature.fr/plante/howea-forsteriana/"
+}

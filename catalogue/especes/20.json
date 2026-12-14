@@ -1,0 +1,11 @@
+{
+ "conseil": "Feuilles epaisses qui stockent l'eau : arroser peu, laisser secher entre deux.",
+ "craint_sur_arrosage": true,
+ "id": 20,
+ "libelle": "Peperomia",
+ "lumiere": "mi-ombre",
+ "nom": "peperomia",
+ "profil": "faible",
+ "seuil_arret": 40,
+ "seuil_arrosage": 20
+}

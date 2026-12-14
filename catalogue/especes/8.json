@@ -1,0 +1,18 @@
+{
+ "categorie": "Arbre (vivace)",
+ "conseil": "Deteste demenager : place fixe, et arroser quand le premier tiers est sec.",
+ "craint_sur_arrosage": false,
+ "famille": "Moraceae",
+ "feuillage": "Persistant",
+ "fleurs": "Jaune",
+ "id": 8,
+ "libelle": "Ficus lyrata (figuier lyre)",
+ "lumiere": "lumiere indirecte",
+ "nom": "ficus-lyrata",
+ "profil": "modere",
+ "rusticite": "Gélive",
+ "seuil_arret": 45,
+ "seuil_arrosage": 25,
+ "sol": "Sableux, limoneux",
+ "source": "https://www.conservation-nature.fr/plante/ficus-lyrata/"
+}

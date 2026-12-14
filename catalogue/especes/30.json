@@ -1,0 +1,18 @@
+{
+ "categorie": "Palmier (vivace)",
+ "conseil": "Boit regulierement. Craint surtout l'air sec et le calcaire.",
+ "craint_sur_arrosage": false,
+ "famille": "Arecaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Blanc",
+ "id": 30,
+ "libelle": "Areca (palmier)",
+ "lumiere": "lumiere indirecte",
+ "nom": "areca",
+ "profil": "modere",
+ "rusticite": "Gélive",
+ "seuil_arret": 50,
+ "seuil_arrosage": 30,
+ "sol": "Sableux, limoneux",
+ "source": "https://www.conservation-nature.fr/plante/areca-triandra/"
+}

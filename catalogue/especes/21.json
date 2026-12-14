@@ -1,0 +1,11 @@
+{
+ "conseil": "Terre fraiche sans exces. Fleurit mieux avec une lumiere douce et reguliere.",
+ "craint_sur_arrosage": true,
+ "id": 21,
+ "libelle": "Begonia d'interieur",
+ "lumiere": "mi-ombre",
+ "nom": "begonia",
+ "profil": "modere",
+ "seuil_arret": 50,
+ "seuil_arrosage": 30
+}

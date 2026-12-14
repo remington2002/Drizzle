@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Se replie la nuit, c'est normal. Rentrera en repos si on l'oublie trop longtemps.",
+ "craint_sur_arrosage": true,
+ "famille": "Oxalidaceae",
+ "feuillage": "Caduc",
+ "fleurs": "Rose",
+ "floraison": "Avril à juillet",
+ "id": 32,
+ "libelle": "Oxalis (trefle porte-bonheur)",
+ "lumiere": "lumiere indirecte",
+ "nom": "oxalis",
+ "profil": "modere",
+ "rusticite": "Semi-rustique",
+ "seuil_arret": 50,
+ "seuil_arrosage": 30,
+ "sol": "Limoneux, caillouteux, sableux",
+ "source": "https://www.conservation-nature.fr/plante/oxalis-triangularis/"
+}

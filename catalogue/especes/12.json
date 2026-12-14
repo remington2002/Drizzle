@@ -1,0 +1,17 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Extremites brunes = calcaire ou air trop sec, pas soif. Arroser parcimonieusement.",
+ "craint_sur_arrosage": true,
+ "famille": "Dracaenaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Blanc, vert",
+ "id": 12,
+ "libelle": "Dracaena",
+ "lumiere": "mi-ombre",
+ "nom": "dracaena",
+ "profil": "faible",
+ "rusticite": "Gélive",
+ "seuil_arret": 40,
+ "seuil_arrosage": 20,
+ "source": "https://www.conservation-nature.fr/plante/dracaena-marginata/"
+}

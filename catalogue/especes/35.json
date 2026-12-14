@@ -1,0 +1,19 @@
+{
+ "categorie": "Arbuste (vivace)",
+ "conseil": "Ne jamais arroser sur la rosette : l'eau stagnante au coeur fait pourrir la plante.",
+ "craint_sur_arrosage": true,
+ "famille": "Crassulaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Rose, rouge, jaune, orange",
+ "floraison": "Mars à juillet",
+ "id": 35,
+ "libelle": "Echeveria",
+ "lumiere": "soleil",
+ "nom": "echeveria",
+ "profil": "rare",
+ "rusticite": "Semi-rustique",
+ "seuil_arret": 28,
+ "seuil_arrosage": 10,
+ "sol": "Sableux",
+ "source": "https://www.conservation-nature.fr/plante/echeveria-elegans/"
+}

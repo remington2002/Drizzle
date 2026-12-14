@@ -1,0 +1,17 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Tolere l'ombre et l'oubli. Sensible a l'eau froide : preferer une eau a temperature.",
+ "craint_sur_arrosage": true,
+ "famille": "Araceae",
+ "feuillage": "Persistant",
+ "floraison": "Août à septembre",
+ "id": 11,
+ "libelle": "Aglaonema",
+ "lumiere": "ombre",
+ "nom": "aglaonema",
+ "profil": "faible",
+ "rusticite": "Gélive",
+ "seuil_arret": 45,
+ "seuil_arrosage": 25,
+ "source": "https://www.conservation-nature.fr/plante/aglaonema-commutatum/"
+}

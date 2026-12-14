@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "La plante d'interieur la plus toleree. Le surplus d'eau est sa seule vraie menace.",
+ "craint_sur_arrosage": true,
+ "famille": "Araceae",
+ "feuillage": "Persistant",
+ "fleurs": "Jaune, marron",
+ "floraison": "Juillet à septembre",
+ "id": 5,
+ "libelle": "ZZ plant (Zamioculcas)",
+ "lumiere": "ombre",
+ "nom": "zz",
+ "profil": "faible",
+ "rusticite": "Gélive",
+ "seuil_arret": 30,
+ "seuil_arrosage": 10,
+ "sol": "Sableux, limoneux, caillouteux",
+ "source": "https://www.conservation-nature.fr/plante/zamioculcas-zamiifolia/"
+}

@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Pointe des feuilles marron = terre trop seche. Arrosage modere et regulier.",
+ "craint_sur_arrosage": false,
+ "famille": "Anthericaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Blanc",
+ "floraison": "Juin à août",
+ "id": 9,
+ "libelle": "Plante araignee (Chlorophytum)",
+ "lumiere": "mi-ombre",
+ "nom": "chlorophytum",
+ "profil": "modere",
+ "rusticite": "Semi-rustique",
+ "seuil_arret": 45,
+ "seuil_arrosage": 25,
+ "sol": "Sableux, limoneux, argileux, caillouteux",
+ "source": "https://www.conservation-nature.fr/plante/chlorophytum-comosum/"
+}

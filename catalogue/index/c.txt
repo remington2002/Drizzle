@@ -1,0 +1,5 @@
+1|cactus|Cactus
+33|cactus-de-noel|Cactus de Noel (Schlumbergera)
+14|calathea|Calathea
+9|chlorophytum|Plante araignee (Chlorophytum)
+25|croton|Croton

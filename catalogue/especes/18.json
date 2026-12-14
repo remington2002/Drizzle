@@ -1,0 +1,11 @@
+{
+ "conseil": "Feuilles jaunes = exces d'eau, le signe le plus courant. Laisser secher le premier tiers.",
+ "craint_sur_arrosage": true,
+ "id": 18,
+ "libelle": "Philodendron",
+ "lumiere": "lumiere indirecte",
+ "nom": "philodendron",
+ "profil": "modere",
+ "seuil_arret": 45,
+ "seuil_arrosage": 25
+}

@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Aime l'air humide plus que la terre mouillee. Brumiser les feuilles plutot que detremper.",
+ "craint_sur_arrosage": false,
+ "famille": "Araceae",
+ "feuillage": "Persistant",
+ "fleurs": "Rouge, rose, blanc",
+ "floraison": "Janvier à décembre",
+ "id": 22,
+ "libelle": "Anthurium",
+ "lumiere": "lumiere indirecte",
+ "nom": "anthurium",
+ "profil": "frequent",
+ "rusticite": "Gélive",
+ "seuil_arret": 55,
+ "seuil_arrosage": 35,
+ "sol": "Sableux, limoneux",
+ "source": "https://www.conservation-nature.fr/plante/anthurium-andraeanum/"
+}

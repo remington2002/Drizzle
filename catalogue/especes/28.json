@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Pousse vite et signale la soif par des tiges molles. Arrosage modere et suivi.",
+ "craint_sur_arrosage": false,
+ "famille": "Commelinaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Rose, blanc",
+ "floraison": "Juillet à septembre",
+ "id": 28,
+ "libelle": "Tradescantia (misere)",
+ "lumiere": "mi-ombre",
+ "nom": "tradescantia",
+ "profil": "modere",
+ "rusticite": "Gélive",
+ "seuil_arret": 50,
+ "seuil_arrosage": 30,
+ "sol": "Humifère",
+ "source": "https://www.conservation-nature.fr/plante/tradescantia-zebrina/"
+}

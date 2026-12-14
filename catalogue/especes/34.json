@@ -1,0 +1,18 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Feuilles rabbougries = manque d'eau. Laisser secher entre deux arrosages.",
+ "craint_sur_arrosage": true,
+ "famille": "Aloaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Blanc",
+ "floraison": "Avril, Juin, Juillet, Août",
+ "id": 34,
+ "libelle": "Haworthia",
+ "lumiere": "mi-ombre",
+ "nom": "haworthia",
+ "profil": "rare",
+ "rusticite": "Gélive",
+ "seuil_arret": 28,
+ "seuil_arrosage": 10,
+ "source": "https://www.conservation-nature.fr/plante/haworthia-fasciata/"
+}

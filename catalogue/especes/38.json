@@ -1,0 +1,19 @@
+{
+ "categorie": "Plante aromatique (vivace)",
+ "conseil": "Mediterraneen : secheresse et soleil. Arroser tue plus de romarins que le froid.",
+ "craint_sur_arrosage": true,
+ "famille": "Lamiaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Bleu",
+ "floraison": "Mai à juin",
+ "id": 38,
+ "libelle": "Romarin (pot)",
+ "lumiere": "soleil",
+ "nom": "romarin",
+ "profil": "faible",
+ "rusticite": "Semi-rustique",
+ "seuil_arret": 35,
+ "seuil_arrosage": 15,
+ "sol": "Sableux, limoneux",
+ "source": "https://www.conservation-nature.fr/plante/rosmarinus-officinalis/"
+}

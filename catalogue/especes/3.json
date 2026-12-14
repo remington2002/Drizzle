@@ -1,0 +1,21 @@
+{
+ "categorie": "Plante vivace",
+ "conseil": "Tres tolere la secheresse. Signe de trop d'eau : feuilles molles et jaunes.",
+ "craint_sur_arrosage": true,
+ "description": "Feuilles charnues et pointues en rosettes denses de 40 a 60 cm, vert-gris, parfois tachetees de blanc. Fleurs tubulaires jaunes de mai a aout. Adaptee aux regions arides : elle survit a une secheresse longue, et meurt plutot de trop d'eau que de soif.",
+ "famille": "Aloaceae",
+ "feuillage": "Persistant",
+ "fleurs": "Jaune",
+ "floraison": "Mai à août",
+ "id": 3,
+ "libelle": "Aloe vera",
+ "lumiere": "soleil",
+ "nom": "aloe",
+ "origine": "Peninsule arabique",
+ "profil": "rare",
+ "rusticite": "Semi-rustique",
+ "seuil_arret": 30,
+ "seuil_arrosage": 10,
+ "sol": "Limoneux",
+ "source": "https://www.conservation-nature.fr/plante/aloe-vera/"
+}

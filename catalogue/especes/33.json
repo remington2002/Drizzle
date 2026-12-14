@@ -1,0 +1,11 @@
+{
+ "conseil": "Plus fragile que les autres cactus : ne pas laisser secher totalement au printemps.",
+ "craint_sur_arrosage": true,
+ "id": 33,
+ "libelle": "Cactus de Noel (Schlumbergera)",
+ "lumiere": "lumiere indirecte",
+ "nom": "cactus-de-noel",
+ "profil": "faible",
+ "seuil_arret": 40,
+ "seuil_arrosage": 20
+}
