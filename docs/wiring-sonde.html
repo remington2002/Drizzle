@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Câblage — sonde Octopus EF04027 sur ESP32-C6</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#18202f; --edge:#2a3446;
+    --txt:#e6edf7; --muted:#8fa0b8;
+    --red:#ff5f56; --black:#3b4353; --yellow:#ffcc4d;
+    --adc:#4da3ff; --pwr:#ff9f43; --gnd:#7d8590;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+       padding:32px 40px;line-height:1.5}
+  h1{font-size:22px;margin:0 0 4px;font-weight:650}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+  .wrap{display:flex;gap:44px;flex-wrap:wrap;align-items:flex-start}
+
+  /* ------- carte ESP32 ------- */
+  .board{background:linear-gradient(180deg,#1e2a3d,#161f2e);
+         border:1px solid var(--edge);border-radius:14px;padding:18px 20px;
+         width:300px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .board h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+            color:var(--muted);margin:0 0 14px;font-weight:600}
+  .chip{background:#0b1018;border:1px solid #2b3648;border-radius:8px;
+        height:64px;display:flex;align-items:center;justify-content:center;
+        font-size:11px;color:#66748c;letter-spacing:.15em;margin-bottom:16px}
+  .pinrow{display:flex;justify-content:space-between;margin:0 0 6px}
+  .pin{width:46px;text-align:center;font-size:10px;color:var(--muted)}
+  .holes{display:flex;justify-content:space-between;margin-bottom:14px}
+  .hole{width:46px;height:26px;border-radius:5px;background:#0b1018;
+        border:1px solid #2b3648;position:relative}
+  .hole.on{background:var(--c);border-color:var(--c);
+           box-shadow:0 0 12px -2px var(--c)}
+  .hole span{position:absolute;inset:0;display:flex;align-items:center;
+             justify-content:center;font-size:10px;font-weight:700;
+             color:#08101c}
+
+  /* ------- fils ------- */
+  .wire{height:5px;border-radius:3px;margin:2px 0 2px auto;width:70%}
+  .legend{margin-top:20px;border-top:1px solid var(--edge);padding-top:14px}
+  .legend div{display:flex;align-items:center;gap:10px;font-size:13px;margin:7px 0}
+  .sw{width:26px;height:5px;border-radius:3px;flex:none}
+  .legend b{font-weight:600}
+  .legend em{color:var(--muted);font-style:normal;font-size:12px}
+
+  /* ------- sonde ------- */
+  .probe{width:210px}
+  .probe h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+            color:var(--muted);margin:0 0 14px;font-weight:600}
+  .pcb{background:linear-gradient(180deg,#2f6b3f,#265634);
+       border:1px solid #3d8a52;border-radius:8px;padding:14px 12px;
+       box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .pins3{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+  .p3{width:38px;height:34px;border-radius:6px;background:#0d1512;
+      border:1px solid #3d8a52;display:flex;align-items:center;
+      justify-content:center;font-weight:800;font-size:14px;color:#9fb8a6}
+  .label3{display:flex;gap:8px;justify-content:center;font-size:10px;
+          color:#9fb8a6;margin-bottom:12px}
+  .label3 span{width:38px;text-align:center}
+  .probes{display:flex;gap:26px;justify-content:center;padding:10px 0 4px}
+  .needle{width:11px;height:74px;border-radius:0 0 5px 5px;
+          background:linear-gradient(180deg,#c9d2dc,#9aa5b2);
+          box-shadow:0 0 0 1px #79848f inset}
+  .probetxt{font-size:11px;color:var(--muted);text-align:center;margin-top:10px}
+
+  /* ------- consignes ------- */
+  .rules{margin-top:34px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .rule{background:var(--panel);border:1px solid var(--edge);border-radius:10px;
+        padding:14px 16px;font-size:13.5px}
+  .rule h3{margin:0 0 6px;font-size:13px;color:var(--txt);font-weight:650}
+  .rule p{margin:0;color:var(--muted);font-size:13px}
+  .warn{border-left:3px solid #ff9f43}
+  .bad{border-left:3px solid #ff5f56}
+  code{background:#0b1018;padding:1px 6px;border-radius:4px;
+       font-size:12.5px;color:#9fd0ff}
+</style>
+</head>
+<body>
+
+<h1>Câblage cible — sonde Octopus EF04027 → ESP32-C6</h1>
+<div class="sub">Trois fils, trois broches. Le signal (jaune) sur un canal ADC, l'alimentation (rouge) sur un GPIO piloté.</div>
+
+<div class="wrap">
+
+  <div class="board">
+    <h2>ESP32-C6 Super Mini</h2>
+    <div class="chip">ESP32-C6FH4</div>
+
+    <div class="pinrow">
+      <div class="pin">GND</div><div class="pin">3V3</div>
+      <div class="pin">GPIO2</div><div class="pin">GPIO0</div>
+    </div>
+    <div class="holes">
+      <div class="hole on" style="--c:var(--gnd)"><span>G</span></div>
+      <div class="hole"><span style="color:#3a4557">—</span></div>
+      <div class="hole on" style="--c:var(--pwr)"><span>V</span></div>
+      <div class="hole on" style="--c:var(--adc)"><span>S</span></div>
+    </div>
+    <div class="wire" style="background:var(--gnd)"></div>
+    <div class="wire" style="background:var(--pwr);width:55%"></div>
+    <div class="wire" style="background:var(--adc);width:40%"></div>
+
+    <div class="legend">
+      <div><span class="sw" style="background:var(--adc)"></span>
+           <b>GPIO0</b> <em>— signal, ADC1_CH0</em></div>
+      <div><span class="sw" style="background:var(--pwr)"></span>
+           <b>GPIO2</b> <em>— alimentation pilotée</em></div>
+      <div><span class="sw" style="background:var(--gnd)"></span>
+           <b>GND</b> <em>— masse commune</em></div>
+    </div>
+  </div>
+
+  <div class="probe">
+    <h2>Sonde EF04027</h2>
+    <div class="pcb">
+      <div class="pins3">
+        <div class="p3">G</div><div class="p3">V</div><div class="p3">S</div>
+      </div>
+      <div class="label3"><span>noir</span><span>rouge</span><span>jaune</span></div>
+      <div class="probes">
+        <div class="needle"></div><div class="needle"></div>
+      </div>
+    </div>
+    <div class="probetxt">L'ordre <b>G V S</b> est celui du connecteur.<br>
+      Vérifie-le sur ta sonde : il peut être inversé.</div>
+  </div>
+
+</div>
+
+<div class="rules">
+  <div class="rule">
+    <h3>1 · Alimentation en 3,3 V, jamais 5 V</h3>
+    <p>La fiche annonce une sortie jusqu'à <code>4,2 V</code> en 5 V — au-dessus de ce que
+       l'ADC du C6 encaisse. En 3,3 V, la sortie plafonne vers 2,8 V.</p>
+  </div>
+  <div class="rule warn">
+    <h3>2 · Le V passe par GPIO2, pas par le 3V3</h3>
+    <p>La sonde tire <code>35 mA</code>. Alimentée en permanence, elle vide la batterie et
+       s'oxyde. Sur un GPIO, elle ne s'allume que pendant la mesure.</p>
+  </div>
+  <div class="rule bad">
+    <h3>3 · Ne câble jamais sous tension</h3>
+    <p>Débranche l'USB avant de changer un fil. Une erreur de broche sur une sortie en 3,3 V
+       peut abîmer la sonde ou la carte.</p>
+  </div>
+  <div class="rule">
+    <h3>4 · Le noir n'est pas forcément à côté du rouge</h3>
+    <p>Sur beaucoup de câbles, l'ordre des fils n'est pas celui des broches. Suis chaque fil
+       de la sonde jusqu'à la carte avant d'alimenter.</p>
+  </div>
+</div>
+
+</body>
+</html>

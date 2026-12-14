@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arrosage — Maître</title>
+<style>
+  :root{
+    --bg:#f6f7f4; --card:#ffffff; --ink:#1d211d; --muted:#6b736b; --line:#e2e5df;
+    --green:#2f7d4f; --green-soft:#e6f2ea; --amber:#b8730c; --amber-soft:#fdf1de;
+    --blue:#2c5f8a; --blue-soft:#e7f0f7; --red:#a63a2b; --red-soft:#fbe9e6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .wrap{display:flex;min-height:100vh}
+  .side{width:212px;flex:0 0 212px;background:#12160f;color:#e9ede6;padding:18px 14px;
+    display:flex;flex-direction:column;gap:4px}
+  .brand{display:flex;align-items:center;gap:9px;padding:4px 6px 18px}
+  .brand .dot{width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,#5ab87f,#2f7d4f);
+    display:grid;place-items:center;font-size:14px}
+  .brand b{font-size:15px;letter-spacing:.2px}
+  .brand small{display:block;color:#8d9a8a;font-size:11px;font-weight:400}
+  .nav{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;color:#c9d2c5;
+    font-size:13.5px;cursor:pointer;user-select:none}
+  .nav:hover{background:#1c221a}
+  .nav.on{background:#233020;color:#fff;font-weight:600}
+  .nav .ico{width:16px;text-align:center;opacity:.9}
+  .nav .badge{margin-left:auto;background:#2f7d4f;color:#fff;border-radius:20px;
+    font-size:10.5px;padding:1px 7px;font-weight:700}
+  .side .foot{margin-top:auto;padding:10px;border-top:1px solid #232a20;color:#7d8a79;font-size:11px}
+  .main{flex:1;min-width:0;padding:22px 26px 40px}
+  .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .top h1{margin:0;font-size:20px;font-weight:650;letter-spacing:-.2px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;
+    border-radius:20px;background:#e8ebe5;color:#4a544a;font-weight:550}
+  .pill.ok{background:var(--green-soft);color:var(--green)}
+  .pill i{width:7px;height:7px;border-radius:50%;background:currentColor;display:block}
+  .top .spacer{flex:1}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;
+    padding:8px 14px;font-size:13.5px;font-weight:550;cursor:pointer}
+  .btn:hover{background:#fafbf9}
+  .btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.pri:hover{background:#27693f}
+  .banner{display:flex;align-items:center;gap:12px;background:var(--blue-soft);border:1px solid #cfe0ee;
+    border-radius:10px;padding:12px 15px;margin-bottom:18px;font-size:13.5px;color:#22455f}
+  .banner b{font-weight:650}
+  .banner .btn{margin-left:auto;flex:0 0 auto;border-color:#b9d2e6;color:#22455f}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px;
+    display:flex;flex-direction:column;gap:12px}
+  .card .hd{display:flex;align-items:flex-start;gap:10px}
+  .card .ic{width:38px;height:38px;border-radius:10px;background:var(--green-soft);
+    display:grid;place-items:center;font-size:19px;flex:0 0 38px}
+  .card h3{margin:0;font-size:15.5px;font-weight:650;letter-spacing:-.1px}
+  .card .sp{color:var(--muted);font-size:12.5px}
+  .st{margin-left:auto;font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .st.wait{background:#eceee9;color:#5d665c}
+  .st.water{background:var(--blue-soft);color:var(--blue)}
+  .st.ok{background:var(--green-soft);color:var(--green)}
+  .st.low{background:var(--amber-soft);color:var(--amber)}
+  .st.err{background:var(--red-soft);color:var(--red)}
+  .bar{height:7px;border-radius:6px;background:#eef0eb;overflow:hidden;position:relative}
+  .bar .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#8fc9a5,#2f7d4f)}
+  .bar .needle{position:absolute;top:-3px;width:2px;height:13px;background:#1d211d;opacity:.28;border-radius:2px}
+  .row{display:flex;align-items:baseline;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+  .row b{color:var(--ink);font-size:15px;font-weight:650}
+  .meta{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .card .acts{display:flex;gap:7px;margin-top:auto}
+  .card .acts .btn{padding:6px 11px;font-size:12.5px;flex:1}
+  .card.ghost{background:transparent;border:1.5px dashed #cfd4cc;align-items:center;justify-content:center;
+    color:var(--muted);cursor:pointer;min-height:178px}
+  .card.ghost:hover{background:#eef1ea;border-color:#b6bdaf}
+  .card.ghost .big{font-size:26px;line-height:1}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-top:22px}
+  .panel h2{margin:0 0 14px;font-size:15.5px;font-weight:650}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.5px;padding:0 10px 8px 0;border-bottom:1px solid var(--line)}
+  td{padding:9px 10px 9px 0;border-bottom:1px solid #f0f2ee}
+  td .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--muted)}
+  .hint{margin-top:10px;font-size:12px;color:var(--muted)}
+  .screen{display:none}
+  .screen.on{display:block}
+  .spec{display:grid;grid-template-columns:1fr 150px;gap:10px 18px;align-items:center;max-width:560px}
+  .spec label{font-size:13px;color:var(--muted)}
+  .spec input,.spec select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+    font-size:13.5px;background:#fff;color:var(--ink);width:100%;font-family:inherit}
+  .note{background:var(--amber-soft);border:1px solid #f0dcb8;color:#7a4f07;border-radius:9px;
+    padding:10px 13px;font-size:12.5px;margin:14px 0 0;max-width:560px}
+  @media(max-width:760px){.side{display:none}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="side">
+    <div class="brand">
+      <div class="dot">🌱</div>
+      <div><b>Arrosage</b><small>maître · pot-fleur</small></div>
+    </div>
+    <div class="nav on" data-s="pots"><span class="ico">🪴</span> Mes pots <span class="badge">4</span></div>
+    <div class="nav" data-s="especes"><span class="ico">📖</span> Espèces</div>
+    <div class="nav" data-s="journal"><span class="ico">📜</span> Journal</div>
+    <div class="nav" data-s="config"><span class="ico">⚙️</span> Configuration</div>
+    <div class="foot">maître.local · 192.168.1.100<br>v0.1 · 3 noeuds</div>
+  </aside>
+
+  <main class="main">
+    <!-- ===== POTS ===== -->
+    <section class="screen on" id="s-pots">
+      <div class="top">
+        <h1>Mes pots</h1>
+        <span class="pill ok"><i></i> Wi-Fi maison</span>
+        <span class="pill">4 pots · 1 pompe en marche</span>
+        <div class="spacer"></div>
+        <button class="btn">Relancer le scan</button>
+        <button class="btn pri">+ Ajouter un pot</button>
+      </div>
+
+      <div class="banner">
+        <span>📡</span>
+        <div><b>Nouveau pot détecté</b> — <span style="font-family:ui-monospace,monospace">Pot-C3A9F1</span>
+          (RSSI −54 dBm). Il est en mode setup, prêt à être appairé.</div>
+        <button class="btn">Appairer</button>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="hd">
+            <div class="ic">🌿</div>
+            <div><h3>Salon — Basilic</h3><div class="sp">Pot-C3A9F1 · appairé</div></div>
+            <span class="st water">Arrosage</span>
+          </div>
+          <div>
+            <div class="row"><span>Humidité</span><b>31 %</b></div>
+            <div class="bar"><div class="fill" style="width:31%"></div>
+              <div class="needle" style="left:32%"></div><div class="needle" style="left:42%"></div>
+            </div>
+          </div>
+          <div class="meta"><span>cible 32 → 42 %</span><span>pompe 12 s</span></div>
+          <div class="acts"><button class="btn">Arrêter</button><button class="btn">Détails</button></div>
+        </div>
+
+        <div class="card">
+          <div class="hd">
+            <div class="ic">🌵</div>
+            <div><h3>Cuisine — Ficus</h3><div class="sp">Pot-77B2E0 · appairé</div></div>
+            <span class="st ok">OK</span>
+          </div>
+          <div>
+            <div class="row"><span>Humidité</span><b>58 %</b></div>
+            <div class="bar"><div class="fill" style="width:58%"></div>
+              <div class="needle" style="left:30%"></div><div class="needle" style="left:45%"></div>
+            </div>
+          </div>
+          <div class="meta"><span>cible 30 → 45 %</span><span>revu il y a 4 min</span></div>
+          <div class="acts"><button class="btn">Arroser</button><button class="btn">Détails</button></div>
+        </div>
+
+        <div class="card">
+          <div class="hd">
+            <div class="ic">🌱</div>
+            <div><h3>Chambre — Menthe</h3><div class="sp">Pot-19FF0C · appairé</div></div>
+            <span class="st low">Bas</span>
+          </div>
+          <div>
+            <div class="row"><span>Humidité</span><b>24 %</b></div>
+            <div class="bar"><div class="fill" style="width:24%"></div>
+              <div class="needle" style="left:35%"></div><div class="needle" style="left:50%"></div>
+            </div>
+          </div>
+          <div class="meta"><span>cible 35 → 50 %</span><span>pompe en échec ×2</span></div>
+          <div class="acts"><button class="btn">Ignorer</button><button class="btn">Détails</button></div>
+        </div>
+
+        <div class="card">
+          <div class="hd">
+            <div class="ic">🌾</div>
+            <div><h3>Entrée — non configuré</h3><div class="sp">Pot-C3A9F1 · à appairer</div></div>
+            <span class="st wait">Setup</span>
+          </div>
+          <div>
+            <div class="row"><span>Humidité</span><b>—</b></div>
+            <div class="bar"><div class="fill" style="width:0%"></div></div>
+          </div>
+          <div class="meta"><span>aucune espèce choisie</span></div>
+          <div class="acts"><button class="btn pri">Appairer</button></div>
+        </div>
+
+        <div class="card ghost"><div class="big">+</div><div>Ajouter un pot</div></div>
+      </div>
+
+      <div class="panel">
+        <h2>Appairer un nouveau pot</h2>
+        <div class="spec">
+          <label>Appareil détecté</label><select><option>Pot-C3A9F1 — RSSI −54 dBm</option></select>
+          <label>Code d'appairage</label>
+          <div style="display:flex;gap:8px">
+            <input value="482 917" style="font-family:ui-monospace,monospace;letter-spacing:2px">
+            <button class="btn pri" style="white-space:nowrap">Appairer</button>
+          </div>
+          <label>Nom du pot</label><input value="Salon">
+          <label>Espèce</label>
+          <select><option>🌿 Basilic</option><option>🌵 Ficus</option><option>🌱 Menthe</option>
+            <option>🪴 Plante verte (générique)</option><option>🌸 Orchidée</option></select>
+        </div>
+        <p class="note">Les seuils sont appliqués depuis la base d'espèces après la calibration 2 points
+          (sonde à l'air puis sonde dans l'eau, 2 min).</p>
+      </div>
+    </section>
+
+    <!-- ===== ESPECES ===== -->
+    <section class="screen" id="s-especes">
+      <div class="top"><h1>Espèces</h1><span class="pill">58 dans la base embarquée</span>
+        <div class="spacer"></div><button class="btn pri">+ Import</button></div>
+      <div class="panel">
+        <table>
+          <tr><th>Espèce</th><th>Arrosage sous</th><th>Arrêt au-dessus</th><th>Durée pompe</th></tr>
+          <tr><td>🌿 Basilic</td><td>32 %</td><td>42 %</td><td>15 s</td></tr>
+          <tr><td>🌱 Menthe</td><td>35 %</td><td>50 %</td><td>12 s</td></tr>
+          <tr><td>🌵 Ficus</td><td>30 %</td><td>45 %</td><td>20 s</td></tr>
+          <tr><td>🌸 Orchidée</td><td>20 %</td><td>35 %</td><td>8 s</td></tr>
+          <tr><td>🪴 Plante verte (générique)</td><td>30 %</td><td>45 %</td><td>15 s</td></tr>
+        </table>
+        <p class="hint">Valeurs en % de capacité hydrique — pas en valeur brute ADC.</p>
+      </div>
+    </section>
+
+    <!-- ===== JOURNAL ===== -->
+    <section class="screen" id="s-journal">
+      <div class="top"><h1>Journal</h1><div class="spacer"></div>
+        <button class="btn">Exporter JSON</button></div>
+      <div class="panel">
+        <table>
+          <tr><th>Heure</th><th>Appareil</th><th>Événement</th></tr>
+          <tr><td>14:32:07</td><td>Pot-C3A9F1</td><td>Arrosage démarré — humidité 31 % &lt; 32 %</td></tr>
+          <tr><td>14:31:40</td><td>maître</td><td>Appairage de Pot-C3A9F1 réussi (code 482917)</td></tr>
+          <tr><td>14:31:12</td><td>maître</td><td>Nouveau pot annoncé : Pot-C3A9F1</td></tr>
+          <tr><td>14:28:55</td><td>Pot-19FF0C</td><td>Erreur pompe — débit nul, 2 tentatives</td></tr>
+          <tr><td>14:20:00</td><td>maître</td><td>Heartbeat OK — 3 noeuds</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== CONFIG ===== -->
+    <section class="screen" id="s-config">
+      <div class="top"><h1>Configuration</h1></div>
+      <div class="panel">
+        <h2>Réseau</h2>
+        <div class="spec">
+          <label>Wi-Fi maison</label><input value="Maison-RezoNet (connecté)" >
+          <label>Nom mDNS du maître</label><input value="arrosage-maitre.local">
+          <label>Clef API (UI)</label><input value="•••••••••••••••••••••••• a1f9" >
+        </div>
+        <p class="note">Le mot de passe Wi-Fi n'est jamais réaffiché. Utilise « Reconfigurer le réseau »
+          après un appui long de 5 s sur le bouton du maître.</p>
+      </div>
+      <div class="panel">
+        <h2>Configuration des pots</h2>
+        <div class="spec">
+          <label>Sauvegarde</label>
+          <div><button class="btn">Exporter JSON</button></div>
+          <label>Restauration</label><input placeholder="importer un fichier…">
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+document.querySelectorAll('.nav').forEach(n=>{
+  n.addEventListener('click',()=>{
+    document.querySelectorAll('.nav').forEach(x=>x.classList.remove('on'));
+    n.classList.add('on');
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+    document.getElementById('s-'+n.dataset.s).classList.add('on');
+  });
+});
+</script>
+</body>
+</html>

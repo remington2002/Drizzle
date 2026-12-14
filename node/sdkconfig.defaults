@@ -1,0 +1,24 @@
+# Configuration par défaut de l'app node.
+# ESP-IDF lit sdkconfig.defaults AVANT de générer sdkconfig ; si sdkconfig
+# existe déjà il est réutilisé. Faire `idf.py fullclean` + supprimer sdkconfig
+# pour repartir des defaults.
+
+# --- Cible matérielle : ESP32-C6FH4, 4 MB de flash dans le boîtier ---
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+
+# --- Partition table personnalisée : 2 slots OTA + SPIFFS (voir ../partitions.csv) ---
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../partitions.csv"
+
+# --- Rollback OTA ---
+# Le bootloader revient à l'app précédente si la nouvelle n'appelle pas
+# esp_ota_mark_app_valid_cancel_rollback().
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# --- Logs ---
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# --- Optimisation taille ---
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y

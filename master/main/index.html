@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drizzle — Maître</title>
+<style>
+  :root{
+    --bg:#f6f7f4; --card:#ffffff; --ink:#1d211d; --muted:#6b736b; --line:#e2e5df;
+    --green:#2f7d4f; --green-soft:#e6f2ea; --amber:#b8730c; --amber-soft:#fdf1de;
+    --blue:#2c5f8a; --blue-soft:#e7f0f7; --red:#a63a2b; --red-soft:#fbe9e6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .wrap{display:flex;min-height:100vh}
+  .side{width:212px;flex:0 0 212px;background:#12160f;color:#e9ede6;padding:18px 14px;
+    display:flex;flex-direction:column;gap:4px}
+  .brand{display:flex;align-items:center;gap:9px;padding:4px 6px 18px}
+  .brand .dot{width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,#5ab87f,#2f7d4f);
+    display:grid;place-items:center;font-size:14px}
+  .brand b{font-size:15px;letter-spacing:.2px}
+  .brand small{display:block;color:#8d9a8a;font-size:11px;font-weight:400}
+  .side .foot{margin-top:auto;padding:10px;border-top:1px solid #232a20;color:#7d8a79;font-size:11px}
+  .main{flex:1;min-width:0;padding:22px 26px 40px}
+  .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .top h1{margin:0;font-size:20px;font-weight:650;letter-spacing:-.2px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;
+    border-radius:20px;background:#e8ebe5;color:#4a544a;font-weight:550}
+  .pill.ok{background:var(--green-soft);color:var(--green)}
+  .pill.err{background:var(--red-soft);color:var(--red)}
+  .pill i{width:7px;height:7px;border-radius:50%;background:currentColor;display:block}
+  .top .spacer{flex:1}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;
+    padding:8px 14px;font-size:13.5px;font-weight:550;cursor:pointer;font-family:inherit}
+  .btn:hover{background:#fafbf9}
+  .banner{display:flex;align-items:center;gap:12px;background:var(--blue-soft);border:1px solid #cfe0ee;
+    border-radius:10px;padding:12px 15px;margin-bottom:18px;font-size:13.5px;color:#22455f}
+  .banner b{font-weight:650}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px;
+    display:flex;flex-direction:column;gap:12px}
+  .card .hd{display:flex;align-items:flex-start;gap:10px}
+  .card .ic{width:38px;height:38px;border-radius:10px;background:var(--green-soft);
+    display:grid;place-items:center;font-size:19px;flex:0 0 38px}
+  .card h3{margin:0;font-size:15.5px;font-weight:650;letter-spacing:-.1px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .card .sp{color:var(--muted);font-size:12.5px}
+  .st{margin-left:auto;font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .st.wait{background:#eceee9;color:#5d665c}
+  .st.water{background:var(--blue-soft);color:var(--blue)}
+  .st.ok{background:var(--green-soft);color:var(--green)}
+  .st.low{background:var(--amber-soft);color:var(--amber)}
+  .st.err{background:var(--red-soft);color:var(--red)}
+  .bar{height:7px;border-radius:6px;background:#eef0eb;overflow:hidden;position:relative}
+  .bar .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#8fc9a5,#2f7d4f);
+    transition:width .4s ease}
+  .row{display:flex;align-items:baseline;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+  .row b{color:var(--ink);font-size:15px;font-weight:650}
+  /* Selecteur d'espece : le seul reglage du client, il doit se voir et se
+     viser au doigt depuis un telephone. */
+  .row.sel{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);
+           align-items:center;gap:8px}
+  .row.sel select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);
+                  border:1px solid var(--line);border-radius:8px;padding:6px 8px;
+                  max-width:60%;cursor:pointer}
+  /* Fiche de l'espece : ce que le systeme recommande, et pourquoi. */
+  .fiche{margin-top:10px;padding:10px;border-radius:9px;background:#f6f8f4;
+         border:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .fiche .fl{display:flex;justify-content:space-between;padding:2px 0}
+  .fiche .fl b{color:var(--ink);font-weight:600}
+  .fiche .fl.warn b{color:#b4552a}
+  .fiche .conseil{margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--line);
+                  line-height:1.45;color:var(--muted)}
+  /* Panneau de recherche de plante. */
+  .rech{margin-top:16px;padding:14px;border-radius:12px;background:var(--card);
+        border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.06)}
+  .rech-tete{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .rech input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;
+              padding:10px 12px;border:1px solid var(--line);border-radius:9px;
+              background:#fff;color:var(--ink)}
+  .rech input:focus{outline:2px solid #7aa06a;outline-offset:1px}
+  .rech #resultats{margin-top:10px;max-height:340px;overflow:auto}
+  .res{display:flex;justify-content:space-between;align-items:center;gap:10px;
+       padding:9px 2px;border-bottom:1px solid var(--line)}
+  .res:last-child{border-bottom:none}
+  .res b{display:block;color:var(--ink);font-size:13.5px}
+  .res .prof{font-size:11.5px;color:var(--muted)}
+  .res .btn.aj{padding:5px 12px;font-size:12.5px;flex:0 0 auto}
+  .rech .vide{font-size:12px;color:var(--muted);margin:8px 0 0}
+  .btn.sel-b{width:100%;margin-top:10px;padding:8px 12px;font-size:13px}
+  .card .acts{display:flex;gap:7px;margin-top:auto}
+  .card .acts .btn{padding:6px 11px;font-size:12.5px;flex:1}
+  .card.ghost{background:transparent;border:1.5px dashed #cfd4cc;align-items:center;justify-content:center;
+    color:var(--muted);min-height:178px;text-align:center;font-size:13px}
+  .empty{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:38px 26px;text-align:center;color:var(--muted);font-size:14px}
+  .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+  .note{background:var(--amber-soft);border:1px solid #f0dcb8;color:#7a4f07;border-radius:9px;
+    padding:10px 13px;font-size:12.5px;margin:14px 0 0}
+  @media(max-width:760px){.side{display:none}.main{padding:16px}}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="dot">🌱</div>
+      <div><b>Drizzle</b><small>maître</small></div>
+    </div>
+    <div class="foot" id="pied">maître</div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>Mes pots</h1>
+      <span class="pill" id="etat-reseau"><i></i> connexion…</span>
+      <span class="pill" id="compte">0 pot</span>
+      <div class="spacer"></div>
+      <button class="btn" onclick="charger()">Rafraîchir</button>
+    </div>
+
+    <div class="banner" id="bandeau" style="display:none">
+      <span>⏳</span><div id="bandeau-txt"></div>
+    </div>
+
+    <div id="zone"></div>
+
+    <!-- Panneau de recherche : le catalogue peut contenir des centaines de
+         plantes, une liste deroulante ne passe plus au telephone. Le client
+         tape un mot, voit les correspondances, ajoute la sienne. -->
+    <div id="rech" class="rech" hidden>
+      <div class="rech-tete">
+        <b>Quelle plante ?</b>
+        <button class="btn" onclick="fermerRecherche()">Fermer</button>
+      </div>
+      <input id="q" type="search" placeholder="cactus, figuier, menthe…"
+             autocomplete="off"
+             oninput="chercher(this.value)">
+      <div id="resultats"></div>
+    </div>
+
+    <div class="note" id="note-mqtt" style="display:none">
+      Le maître attend les mesures des pots. Si rien n'apparaît, vérifie que le
+      pot est bien connecté au Wi-Fi et que le mot de passe MQTT correspond.
+    </div>
+  </main>
+</div>
+
+<script>
+let timer = null;
+
+function erreur(msg) {
+  document.getElementById('err').textContent = msg;
+}
+
+/* Le catalogue n'est plus charge en bloc dans la page : il peut contenir des
+   centaines d'especes. On interroge /api/especes?q= a la recherche, et
+   /api/espece?id= pour la fiche du pot. */
+
+/* Affecte une espece a un pot. Utilisee par le panneau de recherche. */
+
+/* Recherche dans le catalogue : l'utilisateur tape un mot, choisit dans les
+   correspondances, et ajoute. C'est la seule action qu'il ait a faire. */
+let resultats = [];
+let fenetreRecherche = null;   /* minuterie du re-essai pendant un telechargement */
+
+/* Fiche complete d'une espece. Mise en cache par id : pendant un
+   rafraichissement toutes les 2 s, on ne redemande pas la meme fiche. */
+let cacheFiches = {};
+
+async function ficheEspece(id) {
+  if (cacheFiches[id]) return cacheFiches[id];
+  try {
+    const r = await fetch('/api/espece?id=' + encodeURIComponent(id), {
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    cacheFiches[id] = d;
+    return d;
+  } catch (e) {
+    return null;   /* Pas de fiche : la carte reste utilisable sans le detail. */
+  }
+}
+
+async function chercher(texte) {
+  const zone = document.getElementById('resultats');
+  if (!zone) return;
+  if (!texte || texte.trim().length < 2) {
+    zone.innerHTML = '<p class="vide">Tapez au moins 2 lettres.</p>';
+    return;
+  }
+  try {
+    const r = await fetch('/api/especes?q=' + encodeURIComponent(texte), {
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    resultats = d.especes || [];
+
+    /* Le serveur telecharge le catalogue depuis GitHub a la premiere
+       recherche, puis le garde 24 h. Il repond tout de suite avec ce qu'il a
+       et signale "maj" : on redemande dans deux secondes plutot que de faire
+       attendre la requete le temps de la poignee de main TLS. */
+    if (d.maj) {
+      zone.innerHTML = '<p class="vide">Recherche du catalogue en ligne…</p>';
+      clearTimeout(fenetreRecherche);
+      fenetreRecherche = setTimeout(() => chercher(texte), 2500);
+      return;
+    }
+
+    if (resultats.length === 0) {
+      zone.innerHTML = '<p class="vide">Aucune plante trouvée pour « ' +
+        echapper(texte) + ' ».</p>' +
+        '<p class="vide">' + (d.total || 0) + ' plante(s) au catalogue.</p>';
+      return;
+    }
+    /* Les libelles viennent du catalogue JSON (fichier modifiable) : tout
+       passe par echapper() avant innerHTML. Aucun contenu brut n'est injecte. */
+    zone.innerHTML = resultats.map(e =>
+      '<div class="res"><div><b>' + echapper(e.libelle) + '</b>' +
+      '<span class="prof">eau ' + echapper(e.profil) + '</span></div>' +
+      '<button class="btn aj" data-id="' + Number(e.id) +
+        '" data-cle="' + echapper(e.nom) + '">Ajouter</button></div>'
+    ).join('') +
+    '<p class="vide">' + resultats.length + ' plante(s) sur ' + d.total + ' au catalogue.</p>';
+
+    /* Ecouteurs poses par addEventListener plutot qu'un onclick inline :
+       le nom du pot contient des tirets et vient du reseau, le passer dans
+       un attribut HTML demanderait un echappement a trois niveaux. */
+    zone.querySelectorAll('button.aj').forEach(b => {
+      b.addEventListener('click', () =>
+        ajouterEspece(Number(b.dataset.id), b.dataset.cle));
+    });
+  } catch (e) {
+    zone.innerHTML = '<p class="vide">Catalogue injoignable : ' + e.message + '</p>';
+  }
+}
+
+/* Ajoute l'espece au pot courant. Le pot garde son nom, seule la fiche
+   change. `nomPot` est passe par un module-scope pour eviter un troisieme
+   niveau d'echappement (attribut HTML -> JS -> URL). */
+let potEnCours = '';
+
+async function ajouterEspece(idEspece, cleEspece) {
+  if (!potEnCours) return;
+  try {
+    /* On envoie le nom stable ET l'id : le serveur prefere le nom, parce que
+       le catalogue a pu etre retelecharge entre l'affichage et ce clic. */
+    const r = await fetch('/api/espece?pot=' + encodeURIComponent(potEnCours) +
+                          '&id=' + encodeURIComponent(idEspece) +
+                          (cleEspece ? '&nom=' + encodeURIComponent(cleEspece) : ''), {
+      method: 'POST',
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.erreur || 'refus');
+    fermerRecherche();
+    await charger();
+  } catch (e) {
+    alert("L'espèce n'a pas pu être enregistrée : " + e.message);
+  }
+}
+
+/* Ouvre le panneau de recherche pour un pot donne. */
+function ouvrirRecherche(nomPot) {
+  potEnCours = nomPot;
+  const p = document.getElementById('rech');
+  if (!p) return;
+  p.hidden = false;
+  const champ = document.getElementById('q');
+  champ.value = '';
+  champ.focus();
+  document.getElementById('resultats').innerHTML =
+    '<p class="vide">Tapez le nom de votre plante (ex. cactus, figuier…)</p>';
+}
+
+function fermerRecherche() {
+  const p = document.getElementById('rech');
+  if (p) p.hidden = true;
+  potEnCours = '';
+}
+
+/* Echappement HTML : les libelles viennent du catalogue JSON, donc d'un
+   fichier modifiable. Sans ca, un libelle peutvirer en script dans la page. */
+function echapper(s) {
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/* Renvoie true si l'etat a pu etre lu. */
+async function charger() {
+  try {
+    const r = await fetch('/api/etat', {
+    });
+    if (r.status === 401) return false;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    /* Fiche de l'espece du pot : le serveur ne renvoie que l'id, la fiche
+       est lue a la demande. Une seule requete par pot, et seulement si le
+       pot a une espece : sans ca on interrogerait le catalogue pour rien. */
+    for (const p of d.pots) {
+      if (p.espece_id >= 0 && !p.fiche) {
+        p.fiche = await ficheEspece(p.espece_id);
+      }
+    }
+    afficher(d.pots);
+    const pill = document.getElementById('etat-reseau');
+    pill.className = 'pill ok';
+    pill.innerHTML = '<i></i> connecté';
+    return true;
+  } catch (e) {
+    const pill = document.getElementById('etat-reseau');
+    pill.className = 'pill err';
+    pill.innerHTML = '<i></i> injoignable';
+    return false;
+  }
+}
+
+function afficher(pots) {
+  const zone = document.getElementById('zone');
+  const compte = document.getElementById('compte');
+  const bandeau = document.getElementById('bandeau');
+  const note = document.getElementById('note-mqtt');
+
+  compte.textContent = pots.length + (pots.length > 1 ? ' pots' : ' pot');
+
+  if (pots.length === 0) {
+    zone.innerHTML = '<div class="empty"><b>Aucun pot pour le moment</b>' +
+      'Le maître écoute sur le port 1883. Dès qu\'un pot publie sa première ' +
+      'mesure, il apparaît ici.</div>';
+    bandeau.style.display = 'none';
+    note.style.display = 'block';
+    return;
+  }
+  note.style.display = 'none';
+
+  const muets = pots.filter(p => p.muet).length;
+  if (muets > 0) {
+    document.getElementById('bandeau-txt').innerHTML =
+      '<b>' + muets + ' pot' + (muets > 1 ? 's ne répondent' : ' ne répond') +
+      ' plus.</b> Dernière mesure il y a plus d\'une minute.';
+    bandeau.style.display = 'flex';
+  } else {
+    bandeau.style.display = 'none';
+  }
+
+  zone.innerHTML = '<div class="grid">' + pots.map(carte).join('') + '</div>';
+
+  /* Boutons "Choisir l'espece" : ecouteurs poses apres le rendu. Le nom du
+     pot vient du reseau, il ne passe jamais dans un attribut JS inline. */
+  zone.querySelectorAll('button.sel-b').forEach(b => {
+    b.addEventListener('click', () => ouvrirRecherche(b.dataset.pot));
+  });
+}
+
+function carte(p) {
+  /* Un pot muet ne doit pas afficher sa derniere valeur comme si elle etait
+     fraiche : c'est le piege classique d'un tableau de bord mensonger. */
+  let cls = 'wait', txt = 'hors ligne';
+  if (!p.muet) {
+    if (p.arrosage)      { cls = 'water'; txt = 'arrose'; }
+    else if (p.humidite < 0) { cls = 'wait'; txt = 'en attente'; }
+    else if (p.humidite < 30) { cls = 'low'; txt = 'soif'; }
+    else                 { cls = 'ok'; txt = 'ok'; }
+  } else {
+    cls = 'err'; txt = 'hors ligne';
+  }
+
+  const h = p.humidite >= 0 ? p.humidite : 0;
+  /* p.nom vient d'un message MQTT, donc d'une source non fiable : un pot
+     malveillant ou mal code pourrait y mettre du HTML. Echange systematique
+     des quatre caracteres dangereux avant insertion dans innerHTML. */
+  const nom = p.nom.replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+
+  return '<div class="card">' +
+    '<div class="hd"><div class="ic">🪴</div>' +
+      '<div><h3>' + nom + '</h3>' +
+      '<div class="sp">' + (p.muet ? 'plus de signal' : 'mesure à jour') + '</div></div>' +
+      '<span class="st ' + cls + '">' + txt + '</span>' +
+    '</div>' +
+    '<div class="row"><span>Humidité</span>' +
+      '<b>' + (p.humidite >= 0 ? p.humidite + ' %' : '—') + '</b></div>' +
+    '<div class="bar"><div class="fill" style="width:' + h + '%"></div></div>' +
+    '<div class="row"><span>Valeur brute</span><span>' + p.brut + '</span></div>' +
+    '<div class="row"><span>Dernière synchro</span><span>' +
+      (p.muet ? '—' : dateSynchro(p)) + '</span></div>' +
+    '<div class="row"><span>En ligne depuis</span><span>' + duree(p.en_ligne_s) + '</span></div>' +
+    selecteurEspece(p) +
+  '</div>';
+}
+
+/* Le seul reglage que le client doit faire. Tant qu'aucune espece n'est
+   choisie, le pot ne decide rien : mieux vaut ne pas arroser que noyer. */
+function selecteurEspece(p) {
+  const courant = (p.espece_id === undefined || p.espece_id < 0) ? '' : String(p.espece_id);
+  const libelle = courant === '' ? "Choisir l'espèce de la plante" : 'Changer d\'espèce';
+
+  /* Fiche de l'espece choisie : seuils, besoin en eau, lumiere, et le conseil
+     qui explique ce qui tue reellement cette plante. */
+  let fiche = '';
+  if (courant !== '' && p.fiche) {
+    const e = p.fiche;
+    fiche = '<div class="fiche">' +
+      '<div class="fl"><span>Arrosage</span><b>' + e.seuil_arrosage + ' % → ' +
+        e.seuil_arret + ' %</b></div>' +
+      '<div class="fl"><span>Besoin en eau</span><b>' + echapper(e.profil) + '</b></div>' +
+      '<div class="fl"><span>Lumière</span><b>' + echapper(e.lumiere) + '</b></div>' +
+      (e.craint_sur_arrosage
+        ? '<div class="fl warn"><span>Craint</span><b>l\'excès d\'eau</b></div>' : '') +
+      '<p class="conseil">' + echapper(e.conseil) + '</p>' +
+    '</div>';
+  }
+
+  /* Bouton plutot que liste deroulante : le catalogue peut contenir des
+     centaines d'especes, une liste deroulante ne passe plus au telephone.
+     L'utilisateur cherche un mot et choisit dans les correspondances. */
+  const nom = echapper(p.nom);
+  return '<button class="btn sel-b" data-pot="' + nom + '">' + libelle + '</button>' + fiche;
+}
+
+/* Age relatif : reste juste meme quand l'heure absolue n'est pas encore
+   synchronisee. C'est l'affichage de repli, et le plus utile au quotidien. */
+function duree(s) {
+  if (s === undefined || s === null || s < 0) return '—';
+  if (s < 60) return 'il y a ' + s + ' s';
+  if (s < 3600) {
+    const m = Math.floor(s / 60), r = s % 60;
+    return 'il y a ' + m + ' min' + (r ? ' ' + r + ' s' : '');
+  }
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return 'il y a ' + h + ' h' + (m ? ' ' + m + ' min' : '');
+}
+
+/* Heure absolue, seulement si le maitre a obtenu l'heure par NTP. Une date
+   de 1970 serait pire que pas de date : on ne l'affiche jamais. */
+function dateSynchro(p) {
+  if (!p.epoch_ms) return duree(p.age_s);
+  const d = new Date(p.epoch_ms);
+  if (d.getFullYear() < 2024) return duree(p.age_s);
+  const pad = n => String(n).padStart(2, '0');
+  return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) +
+         ' (' + duree(p.age_s) + ')';
+}
+
+/* Rafraichissement toutes les 3 s : la mesure arrive toutes les 2 s, inutile
+   de sonder plus vite. */
+function boucle() {
+  if (timer) clearInterval(timer);
+  timer = setInterval(charger, 3000);
+}
+
+(async function demarrer() {
+  /* Plus de code d'acces : rien a dechiffrer pour afficher l'etat du pot.
+     Le boitier decide seul quand arroser, et aucune route ne commande la pompe
+     a distance -- un code ne protegerait donc que le choix de l'espece. */
+  await charger();
+  boucle();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+*.log
+build/
+dist/
+target/
+
+# ESP-IDF
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+
+# clefs de signature OTA — jamais dans le dépôt
+*.pem
+*.key
+keys/
+secrets.h
+
+# Tests host MSVC
+tests/host/build_msvc/
+*.obj
+*.exe

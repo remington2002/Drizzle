@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Courbe de séchage — sonde Octopus EF04027</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--background,transparent);color:var(--foreground,#e6edf7);
+       font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;padding:20px 0}
+  h1{font-size:17px;margin:0 0 2px;font-weight:650}
+  .sub{color:var(--muted-foreground,#8fa0b8);font-size:12.5px;margin-bottom:16px}
+  .stats{display:flex;gap:26px;flex-wrap:wrap;margin-bottom:14px}
+  .stat{font-size:12px;color:var(--muted-foreground,#8fa0b8)}
+  .stat b{display:block;font-size:19px;color:var(--foreground,#e6edf7);
+          font-weight:650;line-height:1.25}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .grid{stroke:var(--border,#2a3446);stroke-width:1}
+  .axis{fill:var(--muted-foreground,#8fa0b8);font-size:10.5px}
+  .line{fill:none;stroke:#4da3ff;stroke-width:1.1;opacity:.45;
+        stroke-linejoin:round;stroke-linecap:round}
+  .line-lisse{fill:none;stroke:#4da3ff;stroke-width:2.4;
+        stroke-linejoin:round;stroke-linecap:round}
+  .area{fill:#4da3ff;opacity:.09}
+  .legende{font-size:11px;fill:var(--muted-foreground,#8fa0b8)}
+</style>
+</head>
+<body>
+
+<h1>Courbe de séchage</h1>
+<div class="sub" id="sous-titre">chargement…</div>
+
+<div class="stats" id="stats"></div>
+<svg id="graphe" viewBox="0 0 900 320" preserveAspectRatio="none"></svg>
+
+<script>
+/* Les donnees sont inline : generees depuis le CSV reel par un script.
+   Aucune dependance, aucun fetch — le fichier s'ouvre partout. */
+const DONNEES = window.DONNEES || [
+  // rempli par generer_graphe.py : [{t: secondes_depuis_debut, brut: n, pct: n}, ...]
+];
+
+function dessiner(data) {
+  const svg = document.getElementById('graphe');
+  const L = 52, R = 18, H = 20, B = 42;
+  const W = 900, Hh = 320;
+  const iw = W - L - R, ih = Hh - H - B;
+
+  if (!data.length) {
+    svg.innerHTML = `<text x="${W/2}" y="${Hh/2}" text-anchor="middle"
+                      class="axis">pas encore de données</text>`;
+    document.getElementById('sous-titre').textContent =
+      'en attente de la capture';
+    return;
+  }
+
+  const pcts = data.map(d => d.pct);
+  const bruts = data.map(d => d.brut);
+  const tMax = data[data.length - 1].t;
+  const pMin = Math.min(...pcts), pMax = Math.max(...pcts);
+
+  const x = t => L + (tMax ? t / tMax : 0) * iw;
+  const y = p => H + ih - (p / 100) * ih;
+
+  let out = '';
+
+  /* grille horizontale, 0 a 100 par 20 */
+  for (let p = 0; p <= 100; p += 20) {
+    const yy = y(p);
+    out += `<line class="grid" x1="${L}" y1="${yy}" x2="${L+iw}" y2="${yy}" opacity="0.5"/>`;
+    out += `<text class="axis" x="${L-8}" y="${yy+3.5}" text-anchor="end">${p}%</text>`;
+  }
+
+  /* grille verticale, 6 intervalles de temps */
+  for (let i = 0; i <= 6; i++) {
+    const t = tMax * i / 6;
+    const xx = x(t);
+    out += `<line class="grid" x1="${xx}" y1="${H}" x2="${xx}" y2="${H+ih}" opacity="0.3"/>`;
+    const min = Math.floor(t / 60);
+    const lbl = min < 60 ? `${min}m` : `${Math.floor(min/60)}h${String(min%60).padStart(2,'0')}`;
+    out += `<text class="axis" x="${xx}" y="${H+ih+16}" text-anchor="middle">${lbl}</text>`;
+  }
+
+  /* serie lissee si disponible, sinon la serie brute */
+  const aLisse = data.some(d => d.pct_l !== null && d.pct_l !== undefined);
+  const serie = aLisse ? data.map(d => ({t: d.t, v: d.pct_l})) : data.map(d => ({t: d.t, v: d.pct}));
+  const ptsB = data.map(d => `${x(d.t).toFixed(1)},${y(d.pct).toFixed(1)}`);
+  const ptsL = serie.map(d => `${x(d.t).toFixed(1)},${y(d.v).toFixed(1)}`);
+
+  out += `<polygon class="area" points="${L},${H+ih} ${ptsL.join(' ')} ${x(tMax).toFixed(1)},${H+ih}"/>`;
+  if (aLisse) out += `<polyline class="line" points="${ptsB.join(' ')}"/>`;
+  out += `<polyline class="line-lisse" points="${ptsL.join(' ')}"/>`;
+
+  /* legende */
+  out += `<text class="legende" x="${L}" y="${H-6}">— ${aLisse ? 'moyenne 30 s' : 'mesure'}` +
+         (aLisse ? `  ·  — mesure instantanée` : ``) + `</text>`;
+
+  /* dernier point marque */
+  const der = serie[serie.length - 1];
+  out += `<circle cx="${x(der.t)}" cy="${y(der.v)}" r="3.5" fill="#4da3ff"/>`;
+
+  /* Note securite : innerHTML est utilise ici avec des valeurs purement
+     numeriques issues de la conversion String() sur des entiers, jamais avec
+     du texte saisi. Le fichier est un outil de diagnostic local, non servi. */
+  svg.innerHTML = out;
+
+  /* stats */
+  const finale = der.v;
+  const debut = serie[0].v;
+  const dureeMin = Math.round(tMax / 60);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><b>${finale}%</b>humidité actuelle</div>
+    <div class="stat"><b>${debut}% → ${finale}%</b>sur la capture</div>
+    <div class="stat"><b>${Math.min(...serie.map(d=>d.v))}–${Math.max(...serie.map(d=>d.v))}%</b>plage lissée</div>
+    <div class="stat"><b>${dureeMin} min</b>durée</div>
+    <div class="stat"><b>${data.length}</b>mesures</div>
+  `;
+  document.getElementById('sous-titre').textContent =
+    `Sonde Octopus EF04027 sur GPIO0 · calibration ${data[0].cal_sec ?? 2080} / ${data[0].cal_humide ?? 2765} · ${data.length} points`;
+}
+
+dessiner(DONNEES);
+
+addEventListener('resize', () => dessiner(DONNEES));
+</script>
+</body>
+</html>

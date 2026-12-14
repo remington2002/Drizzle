@@ -1,0 +1,38 @@
+# Configuration par défaut de l'app master.
+# ESP-IDF lit sdkconfig.defaults AVANT de générer sdkconfig ; si sdkconfig
+# existe déjà il est réutilisé. Faire `idf.py fullclean` + supprimer sdkconfig
+# pour repartir des defaults.
+
+# --- Cible matérielle : ESP32-C6FH4, 4 MB de flash dans le boîtier ---
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+
+# --- Partition table personnalisée : 2 slots OTA + SPIFFS (voir ../partitions.csv) ---
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../partitions.csv"
+
+# --- Rollback OTA ---
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# --- Wi-Fi : le maître sert le SoftAP de provisioning ---
+CONFIG_ESP_WIFI_SOFTAP_SUPPORT=y
+
+# --- SPIFFS pour l'UI web (partition "www", 896 KB) ---
+CONFIG_SPIFFS_PAGE_SIZE=256
+
+# --- HTTP ---
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=512
+
+# --- Logs ---
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# --- Optimisation taille ---
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+
+# --- Certificats racines pour la verification TLS ---
+# Bundle 'common' et non 'full' : GitHub figure dans les autorites courantes,
+# et le bundle complet ajoute 180 Ko de flash pour des racines inutiles ici.
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y

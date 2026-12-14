@@ -1,0 +1,169 @@
+#include <stdio.h>
+#include "esp_log.h"
+#include "appairage_noeud.h"
+#include "esp_err.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "nvs_flash.h"
+#include "driver/gpio.h"
+#include "prov.h"
+#include "esp_wifi.h"
+#include "esp_event.h"
+#include "esp_netif.h"
+#include "wifi_sta.h"
+#include "sensor.h"
+#include "mqtt_noeud.h"
+#include "version.h"
+
+static const char *TAG = "node";
+
+/* Cablage valide sur la AYWHP XD050 (docs/cablage-valide.md) :
+ *   Noir  (G) -> GND
+ *   Rouge (V) -> 3V3   (alimentation permanente pour l'instant)
+ *   Jaune (S) -> GPIO0 (ADC1_CH0)
+ * L'alimentation pilotee par GPIO reviendra en Task 6 pour la consommation. */
+#define SENSOR_ADC_GPIO    0
+/* Alimentation pilotee : la sonde resistive tire 35 mA et chauffe si elle reste
+   alimentee, ce qui fait deriver la mesure. On ne l'allume que pendant la
+   lecture. Mettre -1 si le fil rouge est sur 3V3. */
+#define SENSOR_POWER_GPIO  5
+
+/* Calibration : PROVISOIRE, un seul point fiable.
+ *
+ * Mesures reelles (sonde alimentee par GPIO5, 2026-12-14) :
+ *   a l'air libre       : 0      (les pointes ne conduisent pas du tout)
+ *   pot recemment arrose: 2510   (stable 2505-2512)
+ *   dans l'eau          : 2511
+ *
+ * Aucune echelle constructeur ne correspond : la fiche Elecfreaks (0-950) est
+ * contredite par ces mesures. C'est une sonde de CONDUCTIVITE, pas d'humidite
+ * proportionnelle : hors de tout milieu conducteur elle tombe a zero.
+ *
+ * Le point sec manque. Tant qu'il n'est pas mesure (laisser le pot secher
+ * plusieurs jours sans arroser, puis relever), le pourcentage n'indique qu'une
+ * tendance et ne doit pas servir a declencher un arrosage. */
+#define CAL_SEC     0
+#define CAL_HUMIDE  2510
+
+void app_main(void)
+{
+    ESP_LOGI(TAG, "arrosage %s", arrosage_version_string());
+
+    esp_err_t err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        err = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(err);
+
+    /* Premier demarrage ou Wi-Fi efface : on ouvre le point d'acces.
+       L'utilisateur se connecte depuis son telephone, saisit le Wi-Fi de la
+       maison, le boitier redemarre tout seul. */
+    prov_etat_t etat;
+    prov_etat(&etat);
+    if (!etat.provisionne) {
+        ESP_LOGI(TAG, "aucun Wi-Fi enregistre -> mode configuration");
+        ESP_ERROR_CHECK(esp_netif_init());
+        ESP_ERROR_CHECK(esp_event_loop_create_default());
+        esp_err_t perr = prov_demarrer(NULL);
+        if (perr != ESP_OK) {
+            ESP_LOGE(TAG, "prov_demarrer : %s", esp_err_to_name(perr));
+        }
+        /* L'AP tourne jusqu'a ce que l'utilisateur valide : la page redemarre
+           la carte, donc on ne rend jamais la main ici. */
+        while (true) {
+            vTaskDelay(pdMS_TO_TICKS(10000));
+        }
+    }
+    ESP_LOGI(TAG, "Wi-Fi enregistre : '%s'", etat.ssid);
+
+    /* Connexion au Wi-Fi de la maison. Bloquant le temps d'obtenir une IP.
+       En cas d'echec on continue quand meme : le noeud mesure et arrose sur
+       ses seuils locaux, puis retentera au prochain cycle. Un pot qui ne se
+       connecte pas ne doit pas cesser d'arroser. */
+    wifi_sta_resultat_t wifi = wifi_sta_connecter();
+    switch (wifi) {
+    case WIFI_STA_CONNECTE:
+        ESP_LOGI(TAG, "reseau joignable, IP %s", wifi_sta_ip());
+        break;
+    case WIFI_STA_PAS_DE_CONFIG:
+        ESP_LOGW(TAG, "aucun Wi-Fi : fonctionnement en autonome");
+        break;
+    case WIFI_STA_MOT_DE_PASSE:
+        ESP_LOGE(TAG, "mot de passe Wi-Fi refuse : reconfigurer le pot");
+        break;
+    case WIFI_STA_INTROUVABLE:
+        ESP_LOGW(TAG, "Wi-Fi '%s' introuvable : hors de portee ?",
+                 wifi_sta_ssid());
+        break;
+    case WIFI_STA_TIMEOUT:
+    default:
+        ESP_LOGW(TAG, "Wi-Fi injoignable : fonctionnement en autonome");
+        break;
+    }
+
+    /* Adresse du maitre, fixe pour le prototype. Il faudra la decouvrir par
+       mDNS : le bail DHCP d'une Freebox n'est pas garanti stable, et un pot
+       muet parce que le maitre a change d'adresse serait incomprehensible
+       pour l'utilisateur. */
+    #define MAITRE_HOTE "192.168.1.100"   /* exemple : voir appairage_noeud.h */
+
+    if (wifi == WIFI_STA_CONNECTE) {
+        esp_err_t merr = mqtt_noeud_demarrer(MAITRE_HOTE);
+        if (merr != ESP_OK) {
+            ESP_LOGW(TAG, "MQTT indisponible : %s", esp_err_to_name(merr));
+        }
+        /* Appairage : le pot attend un appui long sur son bouton, puis demande
+           ses identifiants au maitre. Il n'a pas besoin du Wi-Fi pour cette
+           etape, mais il en a besoin pour joindre le maitre. */
+        if (appairage_noeud_demarrer() != ESP_OK) {
+            ESP_LOGW(TAG, "surveillance d'appairage indisponible");
+        }
+    }
+
+    sensor_config_t cfg = {
+        .adc_gpio = SENSOR_ADC_GPIO,
+        .power_gpio = SENSOR_POWER_GPIO,
+        .inverse = true,           /* Octopus EF04027 : la valeur monte en s'humidifiant */
+        .cal_sec = CAL_SEC,
+        .cal_humide = CAL_HUMIDE,
+    };
+
+    err = sensor_init(&cfg);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "sensor_init : %s", esp_err_to_name(err));
+        return;
+    }
+
+    /* Moyenne glissante sur 15 mesures (30 s) : si le signal a une composante
+       lente stable sous le bruit, c'est elle qui nous interesse pour les seuils. */
+    #define FENETRE 15
+    static uint16_t hist[FENETRE];
+    static int n_hist = 0;
+    static int i_hist = 0;
+
+    while (true) {
+        uint16_t brut = 0;
+        err = sensor_lire_brut(&brut);
+        if (err == ESP_OK) {
+            hist[i_hist] = brut;
+            i_hist = (i_hist + 1) % FENETRE;
+            if (n_hist < FENETRE) n_hist++;
+
+            uint32_t somme = 0;
+            for (int i = 0; i < n_hist; i++) somme += hist[i];
+            uint16_t lisse = (uint16_t)(somme / n_hist);
+
+            uint8_t pct = sensor_brut_vers_pct(brut);
+            uint8_t pct_lisse = sensor_brut_vers_pct(lisse);
+            ESP_LOGI(TAG, "brut=%4u (%3u%%)  moy30s=%4u (%3u%%)", brut, pct, lisse, pct_lisse);
+
+            /* On publie la valeur lissee : envoyer le brut ferait clignoter
+               l'humidite dans l'interface au rythme du bruit de la sonde. */
+            mqtt_noeud_publier(pct_lisse, lisse, false);
+        } else {
+            ESP_LOGE(TAG, "mesure impossible : %s", esp_err_to_name(err));
+        }
+        vTaskDelay(pdMS_TO_TICKS(2000));
+    }
+}

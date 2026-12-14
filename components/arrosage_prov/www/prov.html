@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1720">
+<title>Configurer le pot</title>
+<style>
+  :root{--fond:#0f1720;--carte:#18232f;--bord:#2a3a4b;--texte:#e6edf7;
+        --doux:#8fa0b8;--accent:#4da3ff;--ok:#3ecf8e;--err:#ff6b6b;
+        --alerte:#f0a83c}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--fond);color:var(--texte);
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       min-height:100vh;padding:0 0 30px}
+  .entete{background:var(--alerte);color:#241703;padding:13px 18px;
+          font-size:13px;font-weight:600;line-height:1.45;text-align:center}
+  .contenu{padding:20px 18px;max-width:460px;margin:0 auto}
+
+  h1{font-size:19px;margin:4px 0 6px}
+  .sous{color:var(--doux);font-size:13.5px;line-height:1.5;margin:0 0 20px}
+
+  /* liste des reseaux */
+  .liste{margin-bottom:18px}
+  .reseau{display:flex;align-items:center;gap:12px;padding:14px 15px;
+          background:var(--carte);border:1px solid var(--bord);border-radius:11px;
+          margin-bottom:8px;cursor:pointer;transition:border-color .12s}
+  .reseau:active{background:#1e2b3a}
+  .reseau.choisi{border-color:var(--accent);background:#16283c}
+  .reseau .nom{flex:1;font-size:15px;font-weight:550;overflow:hidden;
+               text-overflow:ellipsis;white-space:nowrap}
+  .reseau .force{display:flex;gap:2px;align-items:flex-end;height:16px}
+  .barre{width:3px;background:var(--doux);border-radius:1px;opacity:.35}
+  .barre.on{background:var(--accent);opacity:1}
+  .reseau .cadenas{font-size:13px;color:var(--doux)}
+
+  .chercher{width:100%;padding:14px;border-radius:11px;font-size:14.5px;
+            font-weight:600;cursor:pointer;background:#141f2a;
+            border:1px dashed var(--bord);color:var(--accent)}
+  .chercher:disabled{opacity:.6}
+  .vide{color:var(--doux);font-size:13.5px;text-align:center;padding:14px 0}
+
+  .sep{display:flex;align-items:center;gap:10px;color:var(--doux);
+       font-size:12px;margin:20px 0 14px}
+  .sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--bord)}
+
+  label{display:block;font-size:12.5px;color:var(--doux);
+        margin:0 0 7px;font-weight:600}
+  input{width:100%;padding:14px 15px;border-radius:11px;border:1px solid var(--bord);
+        background:#0c141d;color:var(--texte);font-size:16px;margin-bottom:16px}
+  input:focus{outline:none;border-color:var(--accent)}
+
+  button.principal{width:100%;padding:16px;border:none;border-radius:11px;
+         background:var(--accent);color:#04121f;font-size:16px;font-weight:700;
+         cursor:pointer;margin-top:8px}
+  button.principal:disabled{opacity:.55}
+
+  .msg{margin-top:16px;padding:14px 15px;border-radius:10px;font-size:14px;
+       line-height:1.5;display:none}
+  .msg.ok{display:block;background:#12301f;color:var(--ok);border:1px solid #1f5540}
+  .msg.err{display:block;background:#33161a;color:var(--err);border:1px solid #5c2830}
+
+  .final{text-align:center;padding:30px 10px}
+  .final .rond{width:66px;height:66px;border-radius:50%;background:#12301f;
+               border:2px solid var(--ok);display:flex;align-items:center;
+               justify-content:center;font-size:30px;margin:0 auto 20px}
+  .final h2{font-size:19px;margin:0 0 10px}
+  .final p{color:var(--doux);font-size:14px;line-height:1.6;margin:0 0 6px}
+  .final .compte{font-size:32px;font-weight:800;color:var(--accent);
+                 margin:20px 0 2px}
+  .aide{background:#141f2a;border:1px solid var(--bord);border-radius:11px;
+        padding:13px 15px;margin-top:22px;font-size:12.5px;
+        color:var(--doux);line-height:1.6}
+  .aide b{color:var(--texte)}
+</style>
+</head>
+<body>
+
+<div class="entete">
+  Reste connecté à ce Wi-Fi jusqu'au bout.<br>
+  Ne bascule pas en 4G, la page se fermerait.
+</div>
+
+<div class="contenu" id="contenu">
+  <h1>Quel est ton Wi-Fi ?</h1>
+
+  <div id="info" style="display:none;margin:0 0 20px;padding:14px 16px;
+       border:2px solid #2e7d32;border-radius:10px;background:rgba(46,125,50,.08)">
+    <div id="info-titre" style="font-size:13px;opacity:.75;margin-bottom:6px"></div>
+    <div id="info-valeur" style="font-family:ui-monospace,monospace;
+         font-size:22px;letter-spacing:2px;word-break:break-all"></div>
+    <div style="font-size:12px;opacity:.7;margin-top:8px">
+      Note-le maintenant : il sert à ouvrir l'interface, et il ne sera plus affiché.
+    </div>
+  </div>
+
+  <p class="sous">Choisis ton réseau dans la liste. Si tu ne le vois pas,
+     cherche à nouveau ou écris son nom plus bas.</p>
+
+  <div class="liste" id="liste">
+    <div class="vide" id="vide">Appuie sur « Chercher les Wi-Fi ».</div>
+  </div>
+
+  <button class="chercher" id="btnscan">Chercher les Wi-Fi</button>
+
+  <div class="sep">ou écris le nom</div>
+
+  <form id="f">
+    <label for="ssid">Nom du Wi-Fi</label>
+    <input id="ssid" name="ssid" autocomplete="off" autocapitalize="none"
+           spellcheck="false" required maxlength="32"
+           placeholder="ex : Freebox-ABCDEF">
+
+    <label for="pass">Mot de passe</label>
+    <input id="pass" name="pass" type="password" autocomplete="off"
+           maxlength="63" placeholder="8 caractères minimum">
+
+    <button type="submit" class="principal" id="b">Configurer le pot</button>
+  </form>
+
+  <div class="msg" id="m"></div>
+
+  <div class="aide">
+    <b>Rien trouvé ?</b> Le pot est peut-être trop loin de ta box.
+    Rapproche-le et relance la recherche.
+  </div>
+</div>
+
+<script>
+const liste = document.getElementById('liste');
+const vide = document.getElementById('vide');
+const btnscan = document.getElementById('btnscan');
+const inpSsid = document.getElementById('ssid');
+const m = document.getElementById('m');
+const b = document.getElementById('b');
+
+function erreur(txt) {
+  m.className = 'msg err';
+  m.textContent = txt;
+  b.disabled = false;
+  b.textContent = 'Configurer le pot';
+}
+
+/* Affiche le code d'acces a l'interface, s'il y en a un.
+   Le maitre en genere un au premier demarrage ; le pot n'en a pas.
+   C'est le SEUL endroit ou l'utilisateur peut le lire sans cable serie. */
+fetch('/info').then(r => r.ok ? r.json() : null).then(d => {
+  if (!d || !d.valeur) return;
+  document.getElementById('info-titre').textContent = d.titre;
+  document.getElementById('info-valeur').textContent = d.valeur;
+  document.getElementById('info').style.display = 'block';
+}).catch(() => {});
+
+/* 4 barres : dBm -50 ou mieux = 4, -70 = 2, -85 = 1 */
+function barres(rssi) {
+  const n = rssi >= -60 ? 4 : rssi >= -70 ? 3 : rssi >= -80 ? 2 : 1;
+  let h = '';
+  for (let i = 1; i <= 4; i++) {
+    h += `<div class="barre ${i <= n ? 'on' : ''}" style="height:${i*3+4}px"></div>`;
+  }
+  return `<div class="force">${h}</div>`;
+}
+
+btnscan.addEventListener('click', async () => {
+  btnscan.disabled = true;
+  btnscan.textContent = 'Recherche en cours… (3 s)';
+  liste.innerHTML = '<div class="vide">Recherche des réseaux…</div>';
+
+  try {
+    const r = await fetch('/scan', {cache: 'no-store'});
+    const d = await r.json();
+    const reseaux = d.reseaux || [];
+
+    if (!reseaux.length) {
+      liste.innerHTML = '<div class="vide">Aucun réseau trouvé. ' +
+        'Rapproche le pot de ta box.</div>';
+    } else {
+      liste.innerHTML = '';
+      reseaux.forEach(res => {
+        const div = document.createElement('div');
+        div.className = 'reseau';
+        /* innerHTML ne recoit ici que des nombres (barres) et des constantes :
+           le nom du reseau est injecte ensuite par textContent, jamais par
+           innerHTML, car un SSID peut contenir du HTML. */
+        div.innerHTML =
+          `<div class="nom"></div>${barres(res.r)}` +
+          (res.o ? '<div class="cadenas">🔒</div>' : '');
+        /* textContent et non innerHTML : un nom de Wi-Fi peut contenir
+           n'importe quoi, y compris du HTML. */
+        div.querySelector('.nom').textContent = res.s;
+        div.addEventListener('click', () => {
+          document.querySelectorAll('.reseau').forEach(e =>
+            e.classList.remove('choisi'));
+          div.classList.add('choisi');
+          inpSsid.value = res.s;
+          m.className = 'msg';
+          document.getElementById('pass').focus();
+        });
+        liste.appendChild(div);
+      });
+    }
+  } catch (e) {
+    liste.innerHTML = '<div class="vide">La recherche a échoué. ' +
+      'Réessaie dans un instant.</div>';
+  }
+
+  btnscan.disabled = false;
+  btnscan.textContent = 'Chercher à nouveau';
+});
+
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const ssid = inpSsid.value.trim();
+  const pass = document.getElementById('pass').value;
+
+  if (!ssid) return erreur('Choisis ou écris le nom de ton Wi-Fi.');
+  if (pass.length > 0 && pass.length < 8)
+    return erreur('Le mot de passe Wi-Fi fait au moins 8 caractères.');
+
+  b.disabled = true;
+  b.textContent = 'Configuration en cours…';
+
+  try {
+    const r = await fetch('/save', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: 'ssid=' + encodeURIComponent(ssid) +
+            '&pass=' + encodeURIComponent(pass)
+    });
+    const txt = await r.text();
+    if (r.ok) ecranFinal(ssid);
+    else erreur(txt || 'Le pot a refusé ces informations.');
+  } catch (err) {
+    erreur('Le pot ne répond plus. Vérifie que tu es toujours sur son Wi-Fi.');
+  }
+});
+
+function ecranFinal(ssid) {
+  const zone = document.createElement('div');
+  zone.className = 'final';
+  zone.innerHTML = `
+    <div class="rond">✓</div>
+    <h2>C'est enregistré</h2>
+    <p>Le pot va se connecter à :</p>
+    <p><b id="nomwifi"></b></p>
+    <p class="compte" id="c">20</p>
+    <p>secondes, puis il redémarre.</p>`;
+  document.getElementById('contenu').innerHTML = '';
+  document.getElementById('contenu').appendChild(zone);
+  /* Le nom du Wi-Fi est ecrit via textContent : jamais interprete comme HTML. */
+  document.getElementById('nomwifi').textContent = ssid;
+
+  const aide = document.createElement('div');
+  aide.className = 'aide';
+  aide.innerHTML = '<b>Ensuite :</b> reconnecte ton téléphone à ton Wi-Fi ' +
+                   'habituel. Le pot apparaîtra dans l\'interface.';
+  document.getElementById('contenu').appendChild(aide);
+
+  let n = 20;
+  const c = document.getElementById('c');
+  const t = setInterval(() => {
+    n--;
+    if (c) c.textContent = n;
+    if (n <= 0) clearInterval(t);
+  }, 1000);
+}
+</script>
+</body>
+</html>

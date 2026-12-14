@@ -1,0 +1,40 @@
+# Configuration commune aux deux apps (master / node)
+# Chargé par master/sdkconfig.defaults et node/sdkconfig.defaults
+
+# --- Cible matérielle ---
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="4MB"
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+
+# --- Partition table personnalisée (2 slots OTA + SPIFFS) ---
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# --- Démarrage OTA (rollback automatique si l'app n'appelle pas mark_valid) ---
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# --- SPIFFS pour l'UI web (utilisé par master, inoffensif côté node) ---
+CONFIG_SPIFFS_PAGE_SIZE=256
+CONFIG_SPIFFS_OBJ_NAME_LEN=64
+
+# --- FreeRTOS ---
+CONFIG_FREERTOS_HZ=1000
+
+# --- Logs ---
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# --- Compilateur ---
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+
+# --- Serveur HTTP (provisioning SoftAP) ---
+# Le defaut de 512 octets est insuffisant : un navigateur de telephone envoie
+# couramment 1 500 a 3 000 octets d'en-tetes (User-Agent, cookies, sec-ch-ua).
+# Resultat : erreur 431 "Request Header Fields Too Large" et page inaccessible.
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=4096
+CONFIG_HTTPD_MAX_URI_LEN=512
+
+# Nom annonce au serveur DHCP. Sert de repli avant que le firmware n'applique
+# le sien (prov_nom_boitier, derive de la MAC) : "espressif" par defaut ferait
+# collision entre plusieurs pots.
+CONFIG_LWIP_LOCAL_HOSTNAME="Arrosage-Pot"

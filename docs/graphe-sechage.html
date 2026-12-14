@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Courbe de séchage — sonde Octopus EF04027</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--background,transparent);color:var(--foreground,#e6edf7);
+       font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;padding:20px 0}
+  h1{font-size:17px;margin:0 0 2px;font-weight:650}
+  .sub{color:var(--muted-foreground,#8fa0b8);font-size:12.5px;margin-bottom:16px}
+  .stats{display:flex;gap:26px;flex-wrap:wrap;margin-bottom:14px}
+  .stat{font-size:12px;color:var(--muted-foreground,#8fa0b8)}
+  .stat b{display:block;font-size:19px;color:var(--foreground,#e6edf7);
+          font-weight:650;line-height:1.25}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .grid{stroke:var(--border,#2a3446);stroke-width:1}
+  .axis{fill:var(--muted-foreground,#8fa0b8);font-size:10.5px}
+  .line{fill:none;stroke:#4da3ff;stroke-width:1.1;opacity:.45;
+        stroke-linejoin:round;stroke-linecap:round}
+  .line-lisse{fill:none;stroke:#4da3ff;stroke-width:2.4;
+        stroke-linejoin:round;stroke-linecap:round}
+  .area{fill:#4da3ff;opacity:.09}
+  .legende{font-size:11px;fill:var(--muted-foreground,#8fa0b8)}
+</style>
+</head>
+<body>
+
+<h1>Courbe de séchage</h1>
+<div class="sub" id="sous-titre">chargement…</div>
+
+<div class="stats" id="stats"></div>
+<svg id="graphe" viewBox="0 0 900 320" preserveAspectRatio="none"></svg>
+
+<script>
+/* Les donnees sont inline : generees depuis le CSV reel par un script.
+   Aucune dependance, aucun fetch — le fichier s'ouvre partout. */
+window.DONNEES = [{"t":0,"brut":2756,"pct":99,"lisse":2803,"pct_l":100},{"t":1,"brut":2843,"pct":100,"lisse":2784,"pct_l":100},{"t":5,"brut":2854,"pct":100,"lisse":2785,"pct_l":100},{"t":9,"brut":2842,"pct":100,"lisse":2788,"pct_l":100},{"t":13,"brut":2799,"pct":100,"lisse":2792,"pct_l":100},{"t":17,"brut":2706,"pct":91,"lisse":2788,"pct_l":100},{"t":21,"brut":2661,"pct":85,"lisse":2783,"pct_l":100},{"t":25,"brut":2637,"pct":81,"lisse":2770,"pct_l":100},{"t":29,"brut":2498,"pct":61,"lisse":2734,"pct_l":95},{"t":33,"brut":2399,"pct":47,"lisse":2677,"pct_l":87},{"t":37,"brut":2450,"pct":54,"lisse":2620,"pct_l":79},{"t":41,"brut":2550,"pct":69,"lisse":2580,"pct_l":73},{"t":45,"brut":2677,"pct":87,"lisse":2564,"pct_l":71},{"t":49,"brut":2779,"pct":100,"lisse":2573,"pct_l":72},{"t":53,"brut":2831,"pct":100,"lisse":2594,"pct_l":75},{"t":57,"brut":2831,"pct":100,"lisse":2625,"pct_l":80},{"t":61,"brut":2774,"pct":100,"lisse":2669,"pct_l":86},{"t":65,"brut":2701,"pct":91,"lisse":2712,"pct_l":92},{"t":69,"brut":2561,"pct":70,"lisse":2727,"pct_l":94},{"t":73,"brut":2463,"pct":56,"lisse":2714,"pct_l":93},{"t":77,"brut":2407,"pct":48,"lisse":2674,"pct_l":87},{"t":81,"brut":2340,"pct":38,"lisse":2615,"pct_l":78},{"t":85,"brut":2338,"pct":38,"lisse":2547,"pct_l":68},{"t":89,"brut":2380,"pct":44,"lisse":2487,"pct_l":59},{"t":93,"brut":2505,"pct":62,"lisse":2449,"pct_l":54},{"t":97,"brut":2643,"pct":82,"lisse":2442,"pct_l":53},{"t":101,"brut":2667,"pct":86,"lisse":2460,"pct_l":55},{"t":105,"brut":2589,"pct":74,"lisse":2482,"pct_l":59},{"t":109,"brut":2471,"pct":57,"lisse":2498,"pct_l":61},{"t":113,"brut":2362,"pct":41,"lisse":2505,"pct_l":62},{"t":117,"brut":2389,"pct":45,"lisse":2509,"pct_l":63},{"t":121,"brut":2457,"pct":55,"lisse":2512,"pct_l":63},{"t":125,"brut":2495,"pct":61,"lisse":2505,"pct_l":62},{"t":129,"brut":2543,"pct":68,"lisse":2488,"pct_l":60},{"t":133,"brut":2611,"pct":78,"lisse":2479,"pct_l":58},{"t":137,"brut":2647,"pct":83,"lisse":2490,"pct_l":60},{"t":141,"brut":2706,"pct":91,"lisse":2525,"pct_l":65},{"t":145,"brut":2732,"pct":95,"lisse":2573,"pct_l":72},{"t":149,"brut":2718,"pct":93,"lisse":2615,"pct_l":78},{"t":153,"brut":2744,"pct":97,"lisse":2652,"pct_l":84},{"t":157,"brut":2781,"pct":100,"lisse":2687,"pct_l":89},{"t":161,"brut":2843,"pct":100,"lisse":2723,"pct_l":94},{"t":165,"brut":2917,"pct":100,"lisse":2759,"pct_l":99},{"t":169,"brut":2983,"pct":100,"lisse":2797,"pct_l":100},{"t":173,"brut":2999,"pct":100,"lisse":2836,"pct_l":100},{"t":177,"brut":2982,"pct":100,"lisse":2870,"pct_l":100},{"t":181,"brut":2927,"pct":100,"lisse":2898,"pct_l":100},{"t":185,"brut":2938,"pct":100,"lisse":2923,"pct_l":100},{"t":189,"brut":2945,"pct":100,"lisse":2943,"pct_l":100},{"t":193,"brut":2940,"pct":100,"lisse":2955,"pct_l":100},{"t":197,"brut":2931,"pct":100,"lisse":2955,"pct_l":100},{"t":201,"brut":2957,"pct":100,"lisse":2949,"pct_l":100},{"t":205,"brut":2960,"pct":100,"lisse":2944,"pct_l":100},{"t":209,"brut":2981,"pct":100,"lisse":2946,"pct_l":100},{"t":213,"brut":2989,"pct":100,"lisse":2954,"pct_l":100},{"t":217,"brut":2946,"pct":100,"lisse":2957,"pct_l":100},{"t":221,"brut":2863,"pct":100,"lisse":2950,"pct_l":100},{"t":225,"brut":2770,"pct":100,"lisse":2931,"pct_l":100},{"t":229,"brut":2700,"pct":91,"lisse":2902,"pct_l":100},{"t":233,"brut":2629,"pct":80,"lisse":2860,"pct_l":100},{"t":237,"brut":2581,"pct":73,"lisse":2811,"pct_l":100},{"t":241,"brut":2553,"pct":69,"lisse":2753,"pct_l":98},{"t":245,"brut":2543,"pct":68,"lisse":2694,"pct_l":90},{"t":249,"brut":2538,"pct":67,"lisse":2642,"pct_l":82},{"t":253,"brut":2546,"pct":68,"lisse":2603,"pct_l":76},{"t":257,"brut":2557,"pct":70,"lisse":2576,"pct_l":72},{"t":261,"brut":2572,"pct":72,"lisse":2561,"pct_l":70},{"t":265,"brut":2592,"pct":75,"lisse":2558,"pct_l":70},{"t":269,"brut":2598,"pct":76,"lisse":2563,"pct_l":71},{"t":273,"brut":2579,"pct":73,"lisse":2566,"pct_l":71},{"t":277,"brut":2552,"pct":69,"lisse":2569,"pct_l":71},{"t":281,"brut":2463,"pct":56,"lisse":2561,"pct_l":70},{"t":285,"brut":2315,"pct":34,"lisse":2536,"pct_l":67},{"t":289,"brut":2282,"pct":29,"lisse":2496,"pct_l":61},{"t":293,"brut":2432,"pct":51,"lisse":2471,"pct_l":57},{"t":297,"brut":2544,"pct":68,"lisse":2462,"pct_l":56},{"t":301,"brut":2544,"pct":68,"lisse":2457,"pct_l":55},{"t":305,"brut":2512,"pct":63,"lisse":2450,"pct_l":54},{"t":309,"brut":2518,"pct":64,"lisse":2447,"pct_l":54},{"t":313,"brut":2390,"pct":45,"lisse":2448,"pct_l":54},{"t":317,"brut":2256,"pct":26,"lisse":2446,"pct_l":53},{"t":321,"brut":2279,"pct":29,"lisse":2438,"pct_l":52},{"t":325,"brut":2307,"pct":33,"lisse":2417,"pct_l":49},{"t":329,"brut":2403,"pct":47,"lisse":2392,"pct_l":46},{"t":333,"brut":2538,"pct":67,"lisse":2389,"pct_l":45},{"t":337,"brut":2627,"pct":80,"lisse":2400,"pct_l":47},{"t":341,"brut":2675,"pct":87,"lisse":2424,"pct_l":50},{"t":345,"brut":2701,"pct":91,"lisse":2471,"pct_l":57},{"t":349,"brut":2737,"pct":96,"lisse":2534,"pct_l":66},{"t":353,"brut":2801,"pct":100,"lisse":2600,"pct_l":76},{"t":357,"brut":2855,"pct":100,"lisse":2669,"pct_l":86},{"t":361,"brut":2895,"pct":100,"lisse":2728,"pct_l":95},{"t":365,"brut":2927,"pct":100,"lisse":2777,"pct_l":100},{"t":369,"brut":2978,"pct":100,"lisse":2819,"pct_l":100},{"t":373,"brut":2984,"pct":100,"lisse":2860,"pct_l":100},{"t":377,"brut":2949,"pct":100,"lisse":2894,"pct_l":100},{"t":381,"brut":2927,"pct":100,"lisse":2917,"pct_l":100},{"t":385,"brut":2823,"pct":100,"lisse":2923,"pct_l":100},{"t":389,"brut":2628,"pct":80,"lisse":2898,"pct_l":100},{"t":393,"brut":2419,"pct":49,"lisse":2838,"pct_l":100},{"t":397,"brut":2374,"pct":43,"lisse":2764,"pct_l":100},{"t":401,"brut":2377,"pct":43,"lisse":2682,"pct_l":88},{"t":405,"brut":2484,"pct":59,"lisse":2612,"pct_l":78},{"t":409,"brut":2597,"pct":75,"lisse":2563,"pct_l":71},{"t":413,"brut":2657,"pct":84,"lisse":2527,"pct_l":65},{"t":417,"brut":2724,"pct":94,"lisse":2517,"pct_l":64},{"t":421,"brut":2840,"pct":100,"lisse":2551,"pct_l":69},{"t":425,"brut":2956,"pct":100,"lisse":2621,"pct_l":79},{"t":429,"brut":2981,"pct":100,"lisse":2703,"pct_l":91},{"t":433,"brut":2922,"pct":100,"lisse":2775,"pct_l":100},{"t":437,"brut":2825,"pct":100,"lisse":2818,"pct_l":100},{"t":441,"brut":2632,"pct":81,"lisse":2829,"pct_l":100},{"t":445,"brut":2431,"pct":51,"lisse":2803,"pct_l":100},{"t":449,"brut":2313,"pct":34,"lisse":2748,"pct_l":98},{"t":453,"brut":2487,"pct":59,"lisse":2688,"pct_l":89},{"t":457,"brut":2618,"pct":79,"lisse":2638,"pct_l":81},{"t":461,"brut":2741,"pct":96,"lisse":2603,"pct_l":76},{"t":465,"brut":2880,"pct":100,"lisse":2597,"pct_l":75},{"t":469,"brut":2959,"pct":100,"lisse":2619,"pct_l":79},{"t":473,"brut":2985,"pct":100,"lisse":2675,"pct_l":87},{"t":477,"brut":2936,"pct":100,"lisse":2748,"pct_l":98},{"t":481,"brut":2928,"pct":100,"lisse":2827,"pct_l":100},{"t":485,"brut":2820,"pct":100,"lisse":2871,"pct_l":100},{"t":489,"brut":2630,"pct":80,"lisse":2875,"pct_l":100},{"t":493,"brut":2462,"pct":56,"lisse":2837,"pct_l":100},{"t":497,"brut":2365,"pct":42,"lisse":2764,"pct_l":100},{"t":501,"brut":2532,"pct":66,"lisse":2699,"pct_l":90},{"t":505,"brut":2654,"pct":84,"lisse":2653,"pct_l":84},{"t":509,"brut":2755,"pct":99,"lisse":2625,"pct_l":80},{"t":513,"brut":2903,"pct":100,"lisse":2619,"pct_l":79},{"t":517,"brut":2983,"pct":100,"lisse":2646,"pct_l":83},{"t":521,"brut":2947,"pct":100,"lisse":2697,"pct_l":90},{"t":525,"brut":2804,"pct":100,"lisse":2754,"pct_l":98},{"t":529,"brut":2529,"pct":66,"lisse":2782,"pct_l":100},{"t":533,"brut":2330,"pct":36,"lisse":2757,"pct_l":99},{"t":537,"brut":2446,"pct":53,"lisse":2718,"pct_l":93},{"t":541,"brut":2639,"pct":82,"lisse":2693,"pct_l":89},{"t":545,"brut":2713,"pct":92,"lisse":2662,"pct_l":85},{"t":549,"brut":2799,"pct":100,"lisse":2634,"pct_l":81},{"t":553,"brut":2938,"pct":100,"lisse":2634,"pct_l":81},{"t":557,"brut":2990,"pct":100,"lisse":2666,"pct_l":86},{"t":561,"brut":2954,"pct":100,"lisse":2732,"pct_l":95},{"t":565,"brut":2932,"pct":100,"lisse":2815,"pct_l":100},{"t":569,"brut":2789,"pct":100,"lisse":2859,"pct_l":100},{"t":573,"brut":2596,"pct":75,"lisse":2856,"pct_l":100},{"t":577,"brut":2471,"pct":57,"lisse":2824,"pct_l":100},{"t":581,"brut":2549,"pct":68,"lisse":2779,"pct_l":100},{"t":585,"brut":2641,"pct":82,"lisse":2734,"pct_l":95},{"t":589,"brut":2707,"pct":92,"lisse":2694,"pct_l":90},{"t":593,"brut":2818,"pct":100,"lisse":2673,"pct_l":87},{"t":597,"brut":2932,"pct":100,"lisse":2673,"pct_l":87},{"t":601,"brut":2983,"pct":100,"lisse":2706,"pct_l":91},{"t":605,"brut":2945,"pct":100,"lisse":2760,"pct_l":99},{"t":609,"brut":2918,"pct":100,"lisse":2821,"pct_l":100},{"t":613,"brut":2823,"pct":100,"lisse":2857,"pct_l":100},{"t":617,"brut":2762,"pct":100,"lisse":2872,"pct_l":100},{"t":621,"brut":2685,"pct":88,"lisse":2867,"pct_l":100},{"t":625,"brut":2579,"pct":73,"lisse":2834,"pct_l":100},{"t":629,"brut":2509,"pct":63,"lisse":2777,"pct_l":100},{"t":633,"brut":2445,"pct":53,"lisse":2708,"pct_l":92},{"t":637,"brut":2311,"pct":34,"lisse":2629,"pct_l":80},{"t":641,"brut":2222,"pct":21,"lisse":2542,"pct_l":67},{"t":645,"brut":2278,"pct":29,"lisse":2469,"pct_l":57},{"t":649,"brut":2357,"pct":40,"lisse":2416,"pct_l":49},{"t":653,"brut":2428,"pct":51,"lisse":2382,"pct_l":44},{"t":657,"brut":2442,"pct":53,"lisse":2367,"pct_l":42},{"t":661,"brut":2476,"pct":58,"lisse":2363,"pct_l":41},{"t":665,"brut":2472,"pct":57,"lisse":2371,"pct_l":42},{"t":669,"brut":2513,"pct":63,"lisse":2399,"pct_l":47},{"t":673,"brut":2680,"pct":88,"lisse":2454,"pct_l":55},{"t":677,"brut":2802,"pct":100,"lisse":2516,"pct_l":64},{"t":681,"brut":2886,"pct":100,"lisse":2581,"pct_l":73},{"t":685,"brut":2926,"pct":100,"lisse":2646,"pct_l":83},{"t":689,"brut":2940,"pct":100,"lisse":2711,"pct_l":92},{"t":693,"brut":2954,"pct":100,"lisse":2773,"pct_l":100},{"t":697,"brut":2981,"pct":100,"lisse":2840,"pct_l":100},{"t":701,"brut":2994,"pct":100,"lisse":2897,"pct_l":100},{"t":705,"brut":2970,"pct":100,"lisse":2933,"pct_l":100},{"t":709,"brut":2915,"pct":100,"lisse":2947,"pct_l":100},{"t":713,"brut":2889,"pct":100,"lisse":2948,"pct_l":100},{"t":717,"brut":2916,"pct":100,"lisse":2944,"pct_l":100},{"t":721,"brut":2926,"pct":100,"lisse":2941,"pct_l":100},{"t":725,"brut":2974,"pct":100,"lisse":2941,"pct_l":100},{"t":729,"brut":2985,"pct":100,"lisse":2942,"pct_l":100},{"t":733,"brut":2958,"pct":100,"lisse":2940,"pct_l":100},{"t":737,"brut":2943,"pct":100,"lisse":2938,"pct_l":100},{"t":741,"brut":2892,"pct":100,"lisse":2937,"pct_l":100},{"t":745,"brut":2829,"pct":100,"lisse":2930,"pct_l":100},{"t":749,"brut":2787,"pct":100,"lisse":2915,"pct_l":100},{"t":753,"brut":2741,"pct":96,"lisse":2890,"pct_l":100},{"t":757,"brut":2771,"pct":100,"lisse":2860,"pct_l":100},{"t":761,"brut":2778,"pct":100,"lisse":2833,"pct_l":100},{"t":765,"brut":2771,"pct":100,"lisse":2809,"pct_l":100},{"t":769,"brut":2700,"pct":91,"lisse":2781,"pct_l":100},{"t":773,"brut":2612,"pct":78,"lisse":2748,"pct_l":98},{"t":777,"brut":2581,"pct":73,"lisse":2717,"pct_l":93},{"t":781,"brut":2590,"pct":74,"lisse":2693,"pct_l":89},{"t":785,"brut":2666,"pct":86,"lisse":2677,"pct_l":87},{"t":789,"brut":2830,"pct":100,"lisse":2680,"pct_l":88},{"t":793,"brut":2924,"pct":100,"lisse":2696,"pct_l":90},{"t":797,"brut":2953,"pct":100,"lisse":2722,"pct_l":94},{"t":801,"brut":2979,"pct":100,"lisse":2763,"pct_l":100},{"t":805,"brut":2966,"pct":100,"lisse":2814,"pct_l":100},{"t":809,"brut":2884,"pct":100,"lisse":2857,"pct_l":100},{"t":813,"brut":2754,"pct":98,"lisse":2882,"pct_l":100},{"t":817,"brut":2658,"pct":84,"lisse":2878,"pct_l":100},{"t":821,"brut":2603,"pct":76,"lisse":2848,"pct_l":100},{"t":825,"brut":2412,"pct":48,"lisse":2785,"pct_l":100},{"t":829,"brut":2429,"pct":51,"lisse":2710,"pct_l":92},{"t":833,"brut":2593,"pct":75,"lisse":2652,"pct_l":84},{"t":837,"brut":2761,"pct":99,"lisse":2622,"pct_l":79},{"t":841,"brut":2889,"pct":100,"lisse":2623,"pct_l":79},{"t":845,"brut":2933,"pct":100,"lisse":2649,"pct_l":83},{"t":849,"brut":2959,"pct":100,"lisse":2688,"pct_l":89},{"t":853,"brut":2961,"pct":100,"lisse":2740,"pct_l":96},{"t":857,"brut":2989,"pct":100,"lisse":2819,"pct_l":100},{"t":861,"brut":2928,"pct":100,"lisse":2882,"pct_l":100},{"t":865,"brut":2824,"pct":100,"lisse":2910,"pct_l":100},{"t":869,"brut":2715,"pct":93,"lisse":2903,"pct_l":100},{"t":873,"brut":2665,"pct":85,"lisse":2873,"pct_l":100},{"t":877,"brut":2636,"pct":81,"lisse":2834,"pct_l":100},{"t":881,"brut":2519,"pct":64,"lisse":2782,"pct_l":100},{"t":885,"brut":2292,"pct":31,"lisse":2699,"pct_l":90},{"t":889,"brut":2321,"pct":35,"lisse":2609,"pct_l":77},{"t":893,"brut":2387,"pct":45,"lisse":2537,"pct_l":67},{"t":897,"brut":2591,"pct":75,"lisse":2500,"pct_l":61},{"t":901,"brut":2831,"pct":100,"lisse":2512,"pct_l":63},{"t":905,"brut":2935,"pct":100,"lisse":2548,"pct_l":68},{"t":909,"brut":2974,"pct":100,"lisse":2594,"pct_l":75},{"t":913,"brut":2934,"pct":100,"lisse":2660,"pct_l":85},{"t":917,"brut":2840,"pct":100,"lisse":2739,"pct_l":96},{"t":921,"brut":2721,"pct":94,"lisse":2797,"pct_l":100},{"t":925,"brut":2611,"pct":78,"lisse":2825,"pct_l":100},{"t":929,"brut":2553,"pct":69,"lisse":2812,"pct_l":100},{"t":933,"brut":2451,"pct":54,"lisse":2760,"pct_l":99},{"t":937,"brut":2312,"pct":34,"lisse":2681,"pct_l":88},{"t":941,"brut":2244,"pct":24,"lisse":2583,"pct_l":73},{"t":945,"brut":2199,"pct":17,"lisse":2489,"pct_l":60},{"t":949,"brut":2209,"pct":19,"lisse":2408,"pct_l":48},{"t":953,"brut":2304,"pct":33,"lisse":2353,"pct_l":40},{"t":957,"brut":2470,"pct":57,"lisse":2330,"pct_l":36},{"t":961,"brut":2705,"pct":91,"lisse":2343,"pct_l":38},{"t":965,"brut":2905,"pct":100,"lisse":2401,"pct_l":47},{"t":969,"brut":2975,"pct":100,"lisse":2491,"pct_l":60},{"t":973,"brut":2926,"pct":100,"lisse":2586,"pct_l":74},{"t":977,"brut":2789,"pct":100,"lisse":2668,"pct_l":86},{"t":981,"brut":2669,"pct":86,"lisse":2730,"pct_l":95},{"t":985,"brut":2580,"pct":73,"lisse":2765,"pct_l":100},{"t":989,"brut":2449,"pct":54,"lisse":2761,"pct_l":99},{"t":993,"brut":2250,"pct":25,"lisse":2697,"pct_l":90},{"t":997,"brut":2407,"pct":48,"lisse":2621,"pct_l":79},{"t":1001,"brut":2639,"pct":82,"lisse":2567,"pct_l":71},{"t":1005,"brut":2820,"pct":100,"lisse":2553,"pct_l":69},{"t":1009,"brut":2928,"pct":100,"lisse":2575,"pct_l":72},{"t":1013,"brut":2978,"pct":100,"lisse":2616,"pct_l":78},{"t":1017,"brut":2933,"pct":100,"lisse":2670,"pct_l":86},{"t":1021,"brut":2788,"pct":100,"lisse":2730,"pct_l":95},{"t":1025,"brut":2687,"pct":89,"lisse":2790,"pct_l":100},{"t":1029,"brut":2653,"pct":84,"lisse":2817,"pct_l":100},{"t":1033,"brut":2630,"pct":80,"lisse":2809,"pct_l":100},{"t":1037,"brut":2569,"pct":71,"lisse":2774,"pct_l":100},{"t":1041,"brut":2435,"pct":52,"lisse":2712,"pct_l":92},{"t":1045,"brut":2390,"pct":45,"lisse":2636,"pct_l":81},{"t":1049,"brut":2270,"pct":28,"lisse":2556,"pct_l":69},{"t":1053,"brut":2355,"pct":40,"lisse":2495,"pct_l":61},{"t":1057,"brut":2581,"pct":73,"lisse":2476,"pct_l":58},{"t":1061,"brut":2719,"pct":93,"lisse":2483,"pct_l":59},{"t":1065,"brut":2824,"pct":100,"lisse":2506,"pct_l":62},{"t":1069,"brut":2895,"pct":100,"lisse":2552,"pct_l":69},{"t":1073,"brut":2927,"pct":100,"lisse":2616,"pct_l":78},{"t":1077,"brut":2955,"pct":100,"lisse":2695,"pct_l":90},{"t":1081,"brut":2982,"pct":100,"lisse":2788,"pct_l":100},{"t":1085,"brut":2977,"pct":100,"lisse":2863,"pct_l":100},{"t":1089,"brut":2948,"pct":100,"lisse":2906,"pct_l":100},{"t":1093,"brut":2909,"pct":100,"lisse":2931,"pct_l":100},{"t":1097,"brut":2895,"pct":100,"lisse":2938,"pct_l":100},{"t":1101,"brut":2868,"pct":100,"lisse":2934,"pct_l":100},{"t":1105,"brut":2843,"pct":100,"lisse":2924,"pct_l":100},{"t":1109,"brut":2779,"pct":100,"lisse":2902,"pct_l":100},{"t":1113,"brut":2734,"pct":95,"lisse":2870,"pct_l":100},{"t":1117,"brut":2678,"pct":87,"lisse":2834,"pct_l":100},{"t":1121,"brut":2623,"pct":79,"lisse":2793,"pct_l":100},{"t":1125,"brut":2553,"pct":69,"lisse":2749,"pct_l":98},{"t":1129,"brut":2511,"pct":63,"lisse":2700,"pct_l":91},{"t":1133,"brut":2475,"pct":58,"lisse":2650,"pct_l":83},{"t":1137,"brut":2432,"pct":51,"lisse":2598,"pct_l":76},{"t":1141,"brut":2463,"pct":56,"lisse":2557,"pct_l":70},{"t":1145,"brut":2523,"pct":65,"lisse":2527,"pct_l":65},{"t":1149,"brut":2613,"pct":78,"lisse":2517,"pct_l":64},{"t":1153,"brut":2679,"pct":87,"lisse":2524,"pct_l":65},{"t":1157,"brut":2754,"pct":98,"lisse":2550,"pct_l":69},{"t":1161,"brut":2849,"pct":100,"lisse":2594,"pct_l":75},{"t":1165,"brut":2909,"pct":100,"lisse":2652,"pct_l":84},{"t":1169,"brut":2971,"pct":100,"lisse":2720,"pct_l":93},{"t":1173,"brut":2992,"pct":100,"lisse":2789,"pct_l":100},{"t":1177,"brut":2996,"pct":100,"lisse":2849,"pct_l":100},{"t":1181,"brut":2990,"pct":100,"lisse":2897,"pct_l":100},{"t":1185,"brut":2990,"pct":100,"lisse":2936,"pct_l":100},{"t":1189,"brut":2989,"pct":100,"lisse":2962,"pct_l":100},{"t":1193,"brut":2974,"pct":100,"lisse":2978,"pct_l":100},{"t":1197,"brut":2981,"pct":100,"lisse":2987,"pct_l":100},{"t":1199,"brut":2988,"pct":100,"lisse":2988,"pct_l":100}];
+
+
+function dessiner(data) {
+  const svg = document.getElementById('graphe');
+  const L = 52, R = 18, H = 20, B = 42;
+  const W = 900, Hh = 320;
+  const iw = W - L - R, ih = Hh - H - B;
+
+  if (!data.length) {
+    svg.innerHTML = `<text x="${W/2}" y="${Hh/2}" text-anchor="middle"
+                      class="axis">pas encore de données</text>`;
+    document.getElementById('sous-titre').textContent =
+      'en attente de la capture';
+    return;
+  }
+
+  const pcts = data.map(d => d.pct);
+  const bruts = data.map(d => d.brut);
+  const tMax = data[data.length - 1].t;
+  const pMin = Math.min(...pcts), pMax = Math.max(...pcts);
+
+  const x = t => L + (tMax ? t / tMax : 0) * iw;
+  const y = p => H + ih - (p / 100) * ih;
+
+  let out = '';
+
+  /* grille horizontale, 0 a 100 par 20 */
+  for (let p = 0; p <= 100; p += 20) {
+    const yy = y(p);
+    out += `<line class="grid" x1="${L}" y1="${yy}" x2="${L+iw}" y2="${yy}" opacity="0.5"/>`;
+    out += `<text class="axis" x="${L-8}" y="${yy+3.5}" text-anchor="end">${p}%</text>`;
+  }
+
+  /* grille verticale, 6 intervalles de temps */
+  for (let i = 0; i <= 6; i++) {
+    const t = tMax * i / 6;
+    const xx = x(t);
+    out += `<line class="grid" x1="${xx}" y1="${H}" x2="${xx}" y2="${H+ih}" opacity="0.3"/>`;
+    const min = Math.floor(t / 60);
+    const lbl = min < 60 ? `${min}m` : `${Math.floor(min/60)}h${String(min%60).padStart(2,'0')}`;
+    out += `<text class="axis" x="${xx}" y="${H+ih+16}" text-anchor="middle">${lbl}</text>`;
+  }
+
+  /* serie lissee si disponible, sinon la serie brute */
+  const aLisse = data.some(d => d.pct_l !== null && d.pct_l !== undefined);
+  const serie = aLisse ? data.map(d => ({t: d.t, v: d.pct_l})) : data.map(d => ({t: d.t, v: d.pct}));
+  const ptsB = data.map(d => `${x(d.t).toFixed(1)},${y(d.pct).toFixed(1)}`);
+  const ptsL = serie.map(d => `${x(d.t).toFixed(1)},${y(d.v).toFixed(1)}`);
+
+  out += `<polygon class="area" points="${L},${H+ih} ${ptsL.join(' ')} ${x(tMax).toFixed(1)},${H+ih}"/>`;
+  if (aLisse) out += `<polyline class="line" points="${ptsB.join(' ')}"/>`;
+  out += `<polyline class="line-lisse" points="${ptsL.join(' ')}"/>`;
+
+  /* legende */
+  out += `<text class="legende" x="${L}" y="${H-6}">— ${aLisse ? 'moyenne 30 s' : 'mesure'}` +
+         (aLisse ? `  ·  — mesure instantanée` : ``) + `</text>`;
+
+  /* dernier point marque */
+  const der = serie[serie.length - 1];
+  out += `<circle cx="${x(der.t)}" cy="${y(der.v)}" r="3.5" fill="#4da3ff"/>`;
+
+  /* Note securite : innerHTML est utilise ici avec des valeurs purement
+     numeriques issues de la conversion String() sur des entiers, jamais avec
+     du texte saisi. Le fichier est un outil de diagnostic local, non servi. */
+  svg.innerHTML = out;
+
+  /* stats */
+  const finale = der.v;
+  const debut = serie[0].v;
+  const dureeMin = Math.round(tMax / 60);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><b>${finale}%</b>humidité actuelle</div>
+    <div class="stat"><b>${debut}% → ${finale}%</b>sur la capture</div>
+    <div class="stat"><b>${Math.min(...serie.map(d=>d.v))}–${Math.max(...serie.map(d=>d.v))}%</b>plage lissée</div>
+    <div class="stat"><b>${dureeMin} min</b>durée</div>
+    <div class="stat"><b>${data.length}</b>mesures</div>
+  `;
+  document.getElementById('sous-titre').textContent =
+    `Sonde Octopus EF04027 sur GPIO0 · calibration ${data[0].cal_sec ?? 2080} / ${data[0].cal_humide ?? 2765} · ${data.length} points`;
+}
+
+dessiner(DONNEES);
+
+addEventListener('resize', () => dessiner(DONNEES));
+</script>
+</body>
+</html>
