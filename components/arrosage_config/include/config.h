@@ -18,7 +18,9 @@ typedef struct {
     uint16_t seuil_arrosage;   /* arroser si humidite < seuil_arrosage */
     uint16_t seuil_arret;      /* arreter des que humidite >= seuil_arret */
     uint16_t intervalle_reveil_s;
-    uint8_t  espece_id;
+    /* 16 bits, pas 8 : un catalogue de kit vendu depasse vite 255 especes, et
+       un id tronque designerait une AUTRE plante -- donc d'autres seuils. */
+    uint16_t espece_id;
 } pot_config_t;
 
 /** Verifie la coherence d'une configuration. ESP_OK ou ESP_ERR_INVALID_ARG. */

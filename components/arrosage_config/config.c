@@ -168,7 +168,7 @@ esp_err_t config_import_json(const char *json, size_t len, pot_config_t *out)
     c.seuil_arrosage = (uint16_t)sa->valueint;
     c.seuil_arret = (uint16_t)sr->valueint;
     c.intervalle_reveil_s = (uint16_t)iv->valueint;
-    c.espece_id = (uint8_t)es->valueint;
+    c.espece_id = (uint16_t)es->valueint;
 
     err = config_valider(&c);
     if (err == ESP_OK) {

@@ -23,6 +23,7 @@
 #include "catalogue.h"
 #include "horloge.h"
 #include "reglages.h"
+#include "index_especes.h"
 #include "journal.h"
 #include "prov.h"
 #include "wifi_sta.h"
@@ -271,17 +272,36 @@ static esp_err_t api_especes(httpd_req_t *req)
 
     uint16_t n = catalogue_chercher(q, res, 40);
 
+    /* Le catalogue embarque repond d'abord : il est en flash, instantane, et
+       couvre les plantes courantes meme sans reseau. L'index en ligne ne sert
+       que s'il ne trouve rien -- c'est ce qui permet d'avoir 10 000 especes
+       sans en garder 10 000 en RAM. */
+    static index_resultat_t res_index[40];
+    size_t n_index = 0;
+    if (n == 0 && q[0] != '\0') {
+        n_index = index_chercher(q, res_index, 40);
+    }
+
     int p = snprintf(json, sizeof(json),
                      "{\"version\":%u,\"origine\":\"%s\",\"total\":%u,"
-                     "\"maj\":%s,\"especes\":[",
+                     "\"maj\":%s,\"hors_ligne\":%s,\"especes\":[",
                      (unsigned)catalogue_version(), catalogue_origine(),
-                     (unsigned)catalogue_nombre(), en_maj ? "true" : "false");
+                     (unsigned)catalogue_nombre(), en_maj ? "true" : "false",
+                     index_hors_ligne() ? "true" : "false");
 
     for (uint16_t i = 0; i < n && p < (int)sizeof(json) - 200; i++) {
         p += snprintf(json + p, sizeof(json) - p,
                       "%s{\"id\":%u,\"nom\":\"%s\",\"libelle\":\"%s\",\"profil\":\"%s\"}",
                       i == 0 ? "" : ",", (unsigned)res[i].id, res[i].nom,
                       res[i].libelle, res[i].profil);
+    }
+    /* Resultats venus de l'index : pas de profil connu avant d'avoir
+       telecharge la fiche, et on n'invente pas une valeur. */
+    for (size_t i = 0; i < n_index && p < (int)sizeof(json) - 200; i++) {
+        p += snprintf(json + p, sizeof(json) - p,
+                      "%s{\"id\":%u,\"nom\":\"%s\",\"libelle\":\"%s\",\"profil\":\"%s\"}",
+                      (n == 0 && i == 0) ? "" : ",", (unsigned)res_index[i].id,
+                      res_index[i].nom, res_index[i].libelle, "en-ligne");
     }
     snprintf(json + p, sizeof(json) - p, "]}");
 
@@ -465,11 +485,27 @@ static esp_err_t api_espece(httpd_req_t *req)
     const char *nom_espece = NULL;
     const char *libelle = NULL;
     uint16_t a = 0, b = 0;
-    if (id < 0 || id > 255 ||
-        catalogue_fiche((uint8_t)id, &nom_espece, &libelle, NULL, NULL,
-                        &a, &b, NULL, NULL) != ESP_OK) {
-        httpd_resp_set_status(req, "404 Not Found");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"espece inconnue\"}");
+    char libelle_index[48] = { 0 };
+    char profil_index[16] = { 0 };
+
+    bool locale = (id >= 0 && id <= 255) &&
+                  catalogue_fiche((uint8_t)id, &nom_espece, &libelle, NULL, NULL,
+                                  &a, &b, NULL, NULL) == ESP_OK;
+    if (!locale) {
+        /* Espece hors catalogue embarque : sa fiche est telechargee
+           maintenant, puis ses seuils sont copies dans le pot comme les
+           autres. Une fois rangee, plus aucun acces reseau n'est necessaire --
+           la plante ne depend pas de GitHub pour survivre. */
+        if (id < 0 || index_fiche((uint16_t)id, &a, &b,
+                                  libelle_index, sizeof libelle_index,
+                                  profil_index, sizeof profil_index) != ESP_OK) {
+            httpd_resp_set_status(req, "404 Not Found");
+            return httpd_resp_sendstr(req,
+                "{\"ok\":false,\"erreur\":\"espece inconnue ou hors ligne\"}");
+        }
+        libelle = libelle_index;
+        nom_espece = (cle[0] != '\0') ? cle : "en-ligne";
+        ESP_LOGI(TAG, "espece %d lue en ligne : %u-%u", id, (unsigned)a, (unsigned)b);
     }
 
     if (s_verrou == NULL ||
@@ -497,7 +533,7 @@ static esp_err_t api_espece(httpd_req_t *req)
        tard : c'est ce qui rend l'arrosage independant d'un fichier
        telechargeable, et donc d'une purge du catalogue. */
     pot_config_t cfg = { 0 };
-    cfg.espece_id = (uint8_t)id;
+    cfg.espece_id = (uint16_t)id;
     cfg.seuil_arrosage = a;
     cfg.seuil_arret = b;
     cfg.intervalle_reveil_s = CONFIG_INTERVALLE_DEFAUT_S;
