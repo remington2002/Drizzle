@@ -72,14 +72,18 @@ slot. C'est voulu (Task 10).
 ## Adresse du maître côté nœud
 
 Aucune adresse n'est écrite dans le dépôt : c'est une donnée privée, et un kit
-vendu n'en a pas. Elle se passe à la compilation :
+vendu n'en a pas. Le nœud **demande au réseau** qui est le maître au démarrage
+(voir `docs/decouverte.md`).
+
+Pour un banc de test sans maître joignable, une adresse peut être imposée à la
+compilation :
 
 ```bash
 DRIZZLE_MAITRE=192.168.1.50 <IDF>/idf.bat "<chemin-du-projet>/node" build
 ```
 
-La valeur ne vit que dans le binaire local. **Découverte réseau à faire** : un
-client ne peut pas recompiler son firmware pour trouver son maître.
+La valeur ne vit que dans le binaire local, et ne sert qu'en dernier recours si
+la diffusion échoue.
 
 ## Vérification du boot
 

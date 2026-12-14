@@ -6,6 +6,7 @@
 #include "cJSON.h"
 #include "esp_http_client.h"
 #include "led.h"
+#include "decouverte.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -127,10 +128,19 @@ static void tache_appairage(void *arg)
            produit rien de visible avant plusieurs secondes. */
         led_etat(LED_APPAIRAGE);
 
+        /* L'adresse du maitre n'est pas connue d'avance : on la demande au
+           reseau, comme au demarrage. */
+        char hote[16] = {0};
+        if (decouverte_maitre(hote, sizeof hote) != ESP_OK) {
+            ESP_LOGW(TAG, "aucun maitre sur le reseau : appairage impossible");
+            led_etat_bref(LED_APPAIRAGE_ECHEC, LED_RESEAU_PERDU);
+            continue;
+        }
+
         /* Le maitre peut etre a plusieurs adresses : on reessaie tant que la
            fenetre reste ouverte. Une seule tentative laisserait l'utilisateur
            devant un geste apparemment sans effet. */
-        if (tenter_appairage(APPAIRAGE_HOTE, nom)) {
+        if (tenter_appairage(hote, nom)) {
             /* La confirmation doit etre VUE : 300 ms de vert clignotant avant
                un redemarrage ne se lisent pas. */
             led_etat_bref(LED_APPAIRAGE_OK, LED_RESEAU_OK);

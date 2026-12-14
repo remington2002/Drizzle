@@ -18,6 +18,8 @@
 #include "wifi_sta.h"
 #include "version.h"
 #include "master.h"
+
+#include "decouverte.h"
 #include "maj.h"
 
 /* Maitre Drizzle : broker MQTT, interface web, future decision d'arrosage.
@@ -158,6 +160,12 @@ void app_main(void)
     }
 
     ESP_ERROR_CHECK(broker_demarrer());
+
+    /* Les pots n'ont aucune adresse a connaitre : ils demandent qui est le
+       maitre sur le reseau local et lisent l'adresse de l'expediteur. */
+    if (decouverte_servir() != ESP_OK) {
+        ESP_LOGW(TAG, "decouverte indisponible : les pots devront etre fleches a la main");
+    }
 
     /* Le client local se connecte au broker du meme boitier. Il faut le lancer
        apres le broker, sinon la premiere connexion echoue et on attend le

@@ -14,9 +14,15 @@
 #include "wifi_sta.h"
 #include "sensor.h"
 #include "mqtt_noeud.h"
+#include "decouverte.h"
 #include "version.h"
 
 static const char *TAG = "node";
+
+/* Vrai si le maitre a repondu a la sonde au demarrage. Sert a distinguer deux
+   pannes : « le maitre a change d'adresse » (il faut oublier et rechercher) et
+   « le maitre est eteint » (il n'y a rien a corriger, on attend). */
+static bool s_adresse_verifiee = false;
 
 /* Cablage valide sur la AYWHP XD050 (docs/cablage-valide.md) :
  *   Noir  (G) -> GND
@@ -45,6 +51,41 @@ static const char *TAG = "node";
  * tendance et ne doit pas servir a declencher un arrosage. */
 #define CAL_SEC     0
 #define CAL_HUMIDE  2510
+
+/* Surveille la liaison avec le maitre.
+ *
+ * Un pot muet n'affiche qu'une LED rouge : l'utilisateur ne peut rien en
+ * faire. Si le maitre ne repond plus alors qu'il repondait au demarrage, c'est
+ * presque toujours que son bail DHCP a change. On oublie l'adresse et on
+ * redemarre une fois : le pot repart en diffusion et le retrouve seul.
+ *
+ * Un seul redemarrage, et seulement si une adresse avait ete verifiee : un
+ * maitre simplement eteint ne doit pas faire redemarrer les pots en boucle,
+ * ce serait de la consommation pour rien.
+ */
+static void tache_lien(void *arg)
+{
+    (void)arg;
+    int echecs = 0;
+
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(15000));
+        if (mqtt_noeud_connecte()) {
+            echecs = 0;
+            continue;
+        }
+        if (!s_adresse_verifiee) {
+            continue;   /* rien a corriger : on ne sait meme pas ou est le maitre */
+        }
+        if (++echecs < 4) {
+            continue;   /* 60 s de silence avant de conclure */
+        }
+        ESP_LOGW(TAG, "maitre muet depuis 60 s : adresse oubliee, redemarrage");
+        decouverte_oublier();
+        vTaskDelay(pdMS_TO_TICKS(300));
+        esp_restart();
+    }
+}
 
 void app_main(void)
 {
@@ -112,23 +153,20 @@ void app_main(void)
         break;
     }
 
-    /* Adresse du maitre, fixe pour le prototype. Il faudra la decouvrir par
-       mDNS : le bail DHCP d'une Freebox n'est pas garanti stable, et un pot
-       muet parce que le maitre a change d'adresse serait incomprehensible
-       pour l'utilisateur. */
-    /* Adresse du maitre : fournie au build (-DDRIZZLE_MAITRE=...), jamais
-       ecrite dans le depot. Sans elle, le noeud n'a aucun moyen de joindre le
-       maitre -- c'est le trou a combler par la decouverte reseau. */
-    #ifdef DRIZZLE_MAITRE
-    #define MAITRE_HOTE DRIZZLE_MAITRE
-    #else
-    #define MAITRE_HOTE "192.168.1.100"
-    #endif
-
+    /* Adresse du maitre : demandee au reseau, jamais ecrite ici. Le bail DHCP
+       d'une box n'est pas garanti stable ; un pot muet parce que le maitre a
+       change d'adresse serait incomprehensible pour l'utilisateur. */
     if (wifi == WIFI_STA_CONNECTE) {
-        esp_err_t merr = mqtt_noeud_demarrer(MAITRE_HOTE);
-        if (merr != ESP_OK) {
-            ESP_LOGW(TAG, "MQTT indisponible : %s", esp_err_to_name(merr));
+        char hote[16] = {0};
+        esp_err_t derr = decouverte_maitre(hote, sizeof hote);
+        s_adresse_verifiee = (derr == ESP_OK);
+        if (derr == ESP_OK) {
+            esp_err_t merr = mqtt_noeud_demarrer(hote);
+            if (merr != ESP_OK) {
+                ESP_LOGW(TAG, "MQTT indisponible : %s", esp_err_to_name(merr));
+            }
+        } else {
+            ESP_LOGW(TAG, "aucun maitre trouve : le pot mesure et arrose seul");
         }
         /* Appairage : le pot attend un appui long sur son bouton, puis demande
            ses identifiants au maitre. Il n'a pas besoin du Wi-Fi pour cette
@@ -151,6 +189,8 @@ void app_main(void)
         ESP_LOGE(TAG, "sensor_init : %s", esp_err_to_name(err));
         return;
     }
+
+    xTaskCreate(tache_lien, "lien", 3072, NULL, 1, NULL);
 
     /* Moyenne glissante sur 15 mesures (30 s) : si le signal a une composante
        lente stable sous le bruit, c'est elle qui nous interesse pour les seuils. */

@@ -16,11 +16,5 @@
 /** Duree de l'appui necessaire, en millisecondes. */
 #define APPAIRAGE_APPUI_MS 3000
 
-/** Adresse du maitre. Sera decouverte par mDNS en v2 ; fixe pour l'instant.
- *
- * Exemple seulement : remplacer par l'adresse reelle du maitre sur votre
- * reseau (elle s'affiche sur son port serie au demarrage). */
-#define APPAIRAGE_HOTE "192.168.1.100"
-
 /** Lance l'attente du geste et l'appairage. */
 esp_err_t appairage_noeud_demarrer(void);
