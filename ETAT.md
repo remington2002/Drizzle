@@ -91,7 +91,14 @@ testable pour de vrai.
 - `tools/publier_release.py` publie : tests, catalogue, règles, secrets, build,
   empreintes, manifeste `drizzle-<v>.json`, tag, release. Il refuse de publier
   si une vérification échoue.
-- Release publiée : `v0.1.0` (maître 1 232 352 o, nœud 1 013 616 o).
+- Releases publiées : `v0.1.0`, `v0.1.1` (verrou d'arrosage), `v0.1.2`
+  (détection de version qui ne dépend plus de la taille de la réponse).
+  Le maître installé est en `0.1.2` et se dit « à jour » sur les trois.
+- **Installation non automatisée** : le maître détecte et annonce, mais le
+  flash se fait encore par le port série. C'est le prochain morceau.
+- À savoir : après une publication, `api.github.com` peut servir la version
+  précédente une minute (cache). Une vérification juste après une release peut
+  donc annoncer l'ancienne ; la suivante est bonne.
 - **Arrosage suspendu pendant une mise à jour** : verrou dans le maître, épreuve
   obligatoire décrite dans `docs/EPREUVE-MAJ.md`, contrôlée par
   `tools/verifier_regles.py` (un `decide_action` avec un booléen en dur fait
