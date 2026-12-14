@@ -1,0 +1,11 @@
+{
+ "conseil": "Feuilles charnues : laisse secher entre deux arrosages. Point de depart a ajuster sur ta plante.",
+ "craint_sur_arrosage": true,
+ "id": 40,
+ "libelle": "Hoya (fleur de porcelaine)",
+ "lumiere": "lumiere indirecte",
+ "nom": "hoya",
+ "profil": "modere",
+ "seuil_arret": 45,
+ "seuil_arrosage": 25
+}
