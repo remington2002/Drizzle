@@ -422,9 +422,27 @@ void test_capteur_detecte_sonde_debranchee(void)
     uint16_t brut = 0;
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_RESPONSE, sensor_lire_brut(&brut));
 
-    /* Sonde en court-circuit : l'ADC colle au plancher */
+    /* Sonde en court-circuit : l'ADC colle au plancher. Ici la calibration dit
+       que le sec vaut 2000, donc 0 est bien hors plage -- une panne. */
     stub_adc_set_valeur(0);
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_RESPONSE, sensor_lire_brut(&brut));
+}
+
+/* Regression : sonde calibree avec cal_sec = 0 (Octopus EF04027). Dans l'air
+   elle rend 0-10, et le firmware refusait la mesure en criant « sonde
+   absente » : le pot se taisait, l'interface affichait « hors ligne » et on
+   cherchait la panne du cote du Wi-Fi. Un sol sec n'est pas une panne. */
+void test_capteur_accepte_un_sol_tres_sec(void)
+{
+    sensor_config_t c = cfg_capteur(0, 2510);
+    TEST_ASSERT_EQUAL(ESP_OK, sensor_init(&c));
+
+    stub_adc_set_bruit(2);
+    stub_adc_set_valeur(5);
+
+    uint16_t brut = 0;
+    TEST_ASSERT_EQUAL(ESP_OK, sensor_lire_brut(&brut));
+    TEST_ASSERT_EQUAL_UINT8(0, sensor_brut_vers_pct(brut));
 }
 
 void test_capteur_pct_sens_inverse(void)
@@ -680,6 +698,7 @@ static int run_all(void)
     RUN_TEST(test_capteur_lit_une_valeur_stable);
     RUN_TEST(test_capteur_ecarte_les_extremes);
     RUN_TEST(test_capteur_detecte_sonde_debranchee);
+    RUN_TEST(test_capteur_accepte_un_sol_tres_sec);
     RUN_TEST(test_capteur_pct_sens_inverse);
     RUN_TEST(test_capteur_pct_sens_direct);
     RUN_TEST(test_capteur_pct_borne_a_0_et_100);

@@ -158,12 +158,25 @@ esp_err_t sensor_lire_brut(uint16_t *brut)
 
     uint16_t mini = ech[0];
     uint16_t maxi = ech[SENSOR_ECHANTILLONS - 1];
-    /* Seul le rail haut est une panne. En bas, sonde seche et fil coupe sont
-       indistinguables : mieux vaut publier « 0 %, le sol est sec » que refuser
-       la mesure -- un refus prive le systeme de l'information dont il a le plus
-       besoin. */
-    if (mini >= SENSOR_SEUIL_HAUT) {
-        ESP_LOGW(TAG, "sonde absente ou saturee (min=%u max=%u)", mini, maxi);
+    /* Une panne se juge par rapport a la CALIBRATION, pas dans l'absolu.
+     *
+     * La lecon vient du terrain : avec une sonde calibree cal_sec = 0, un sol
+     * sec rend 0-10 et l'ancienne garde (plancher fixe a 800) criait « sonde
+     * absente » sur la lecture la plus juste du moment. A l'inverse, avec une
+     * sonde dont le sec est a 2000, un 0 est bien une panne.
+     *
+     * On tolere donc 25 % de la plage de calibration de chaque cote (au moins
+     * 150 comptes : l'ADC du C6 n'est pas fin), plus le rail haut qui trahit
+     * une entree qui flotte. */
+    int bas = (s_cfg.cal_sec < s_cfg.cal_humide) ? (int)s_cfg.cal_sec : (int)s_cfg.cal_humide;
+    int haut = (s_cfg.cal_sec < s_cfg.cal_humide) ? (int)s_cfg.cal_humide : (int)s_cfg.cal_sec;
+    int marge = (haut - bas) / 4;
+    if (marge < 150) {
+        marge = 150;
+    }
+    if (mini >= SENSOR_SEUIL_HAUT || maxi + marge < bas || mini > haut + marge) {
+        ESP_LOGW(TAG, "sonde hors plage (min=%u max=%u, calibre %d-%d)",
+                 mini, maxi, bas, haut);
         return ESP_ERR_INVALID_RESPONSE;
     }
 
