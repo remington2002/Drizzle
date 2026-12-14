@@ -23,6 +23,7 @@ seuils et décide quand arroser.
 | Le pot trouve le maître sans adresse écrite nulle part | **marche** | sonde UDP, journal du maître |
 | Journal des événements, horodaté, survit à une coupure | **marche** | 32 entrées en NVS, heure locale |
 | Réglages : mise à jour auto, appairage, Wi-Fi, catalogue | **marche** | interrupteur persisté, `GET/POST /api/reglages` |
+| Vérification de mise à jour programmée | **marche** | une case par jour (L→D) + heure, déclenchement vérifié, jours décochés = aucune requête |
 | LED d'état (même palette maître / pot) | **marche** | six états, définis par Rémy |
 | Commande de la pompe | **impossible** | MOSFET pas encore monté |
 

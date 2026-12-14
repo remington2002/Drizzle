@@ -585,10 +585,11 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
         ssid = "";
     }
 
-    char tampon[512];
+    char tampon[576];
     int n = snprintf(tampon, sizeof tampon,
                      "{\"version\":\"%s\",\"uptime_s\":%lld,"
-                     "\"maj\":{\"auto\":%s,\"verifie_s\":%lld,\"dispo\":%s},"
+                     "\"maj\":{\"auto\":%s,\"jours\":%u,\"heure\":%u,"
+                     "\"verifie_s\":%lld,\"dispo\":%s},"
                      "\"catalogue\":{\"version\":%u,\"origine\":\"%s\",\"total\":%u},"
                      "\"appairage\":{\"restant_s\":%d},"
                      "\"reseau\":{\"ip\":\"%s\",\"ssid\":\"%s\"},"
@@ -596,6 +597,8 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
                      ARROSAGE_VERSION,
                      (long long)(esp_timer_get_time() / 1000000),
                      reglages_maj_auto() ? "true" : "false",
+                     (unsigned)reglages_maj_jours(),
+                     (unsigned)reglages_maj_heure(),
                      (long long)maj_derniere_verification_s(),
                      dispo,
                      (unsigned)catalogue_version(),
@@ -667,6 +670,30 @@ static esp_err_t api_reglages(httpd_req_t *req)
             message = (valeur[0] == '1')
                         ? "verification automatique activee"
                         : "verification automatique desactivee";
+        }
+
+        /* Jours et heure arrivent ensemble : deux champs qui doivent rester
+           coherents (un masque vide avec une heure n'a pas de sens). */
+        if (httpd_query_key_value(query, "maj_jours", valeur, sizeof(valeur)) == ESP_OK) {
+            int masque = atoi(valeur);
+            if (masque < 0 || masque > 0x7F ||
+                reglages_definir_maj_jours((uint8_t)masque) != ESP_OK) {
+                httpd_resp_set_status(req, "400 Bad Request");
+                return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"jours\"}");
+            }
+            message = (masque == 0)
+                        ? "aucun jour coche : plus aucune verification automatique"
+                        : "jours de verification enregistres";
+        }
+
+        if (httpd_query_key_value(query, "maj_heure", valeur, sizeof(valeur)) == ESP_OK) {
+            int heure = atoi(valeur);
+            if (heure < 0 || heure > 23 ||
+                reglages_definir_maj_heure((uint8_t)heure) != ESP_OK) {
+                httpd_resp_set_status(req, "400 Bad Request");
+                return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"heure\"}");
+            }
+            message = "heure de verification enregistree";
         }
 
         if (httpd_query_key_value(query, "action", valeur, sizeof(valeur)) == ESP_OK) {

@@ -1,4 +1,5 @@
 #include <string.h>
+#include <time.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -11,6 +12,7 @@
 #include "freertos/task.h"
 #include "version.h"
 #include "maj.h"
+#include "horloge.h"
 #include "reglages.h"
 #include "journal.h"
 
@@ -154,25 +156,49 @@ static bool verifier_une_fois(const char *depot)
     return true;
 }
 
+/*
+ * La verification se programme : des jours coches et une heure, en heure
+ * locale. Pas d'intervalle fixe -- « toutes les heures » verifiait 24 fois par
+ * jour pour une release qui parait une fois par mois, et ne tombait jamais a
+ * l'heure ou l'utilisateur avait dit.
+ *
+ * Le creneau se repere par (jour UTC, heure locale) : deux tours dans la meme
+ * heure donnent le meme numero, donc une seule verification, meme si la tache
+ * boucle chaque seconde.
+ */
+static int64_t creneau_actuel(struct tm *tm_local)
+{
+    time_t maintenant = time(NULL);
+    localtime_r(&maintenant, tm_local);
+    return (int64_t)(maintenant / 86400) * 24 + tm_local->tm_hour;
+}
+
 static void tache_maj(void *arg)
 {
     const char *depot = arg;
-    /* L'echeance est absolue : une verification forcee ne decale pas la
-       prochaine verification periodique. */
-    int64_t prochaine = 0;
-    while (true) {
-        int64_t maintenant = esp_timer_get_time() / 1000;
+    int64_t creneau_fait = -1;
 
+    while (true) {
         bool forcer = s_forcer;
         if (forcer) {
             s_forcer = false;
         }
-        /* Desactivee, la tache ne fait rien du tout : aucune requete, aucun
-           reveil reseau. Elle reboucle une fois par seconde, ce qui ne coute
-           rien a un boitier alimente sur secteur. */
-        if (forcer || (reglages_maj_auto() && maintenant >= prochaine)) {
+
+        if (forcer) {
             verifier_une_fois(depot);
-            prochaine = esp_timer_get_time() / 1000 + MAJ_INTERVALLE_MS;
+            creneau_fait = -1;   /* une verite forcee ne compte pas comme creneau */
+        } else if (reglages_maj_auto() && horloge_synchronisee()) {
+            /* Sans heure fiable, pas de programmation : on ne sait pas quel
+               jour on est. Et sans heure, il n'y a pas eu de NTP -- donc pas
+               d'Internet, donc rien a verifier de toute facon. */
+            struct tm tm_local;
+            int64_t creneau = creneau_actuel(&tm_local);
+            bool jour_coche = (reglages_maj_jours() & (1u << tm_local.tm_wday)) != 0;
+            if (jour_coche && tm_local.tm_hour == reglages_maj_heure() &&
+                creneau != creneau_fait) {
+                creneau_fait = creneau;
+                verifier_une_fois(depot);
+            }
         }
         vTaskDelay(pdMS_TO_TICKS(1000));
     }

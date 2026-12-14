@@ -16,7 +16,8 @@
  */
 
 #define MAJ_TOPIC_AUTO   "drizzle/maj/dispo"
-#define MAJ_INTERVALLE_MS (60 * 60 * 1000)   /* une heure, non reglable */
+/* Plus d'intervalle fixe : la verification se programme par jours coches et
+   heure locale (voir reglages.h). */
 
 /** Prefixe de l'URL GitHub utilisee par le maitre (pour l'afficher). */
 #define MAJ_DEPOT_AFFICHE "remington2002/Drizzle"

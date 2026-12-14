@@ -150,6 +150,15 @@
   .j-ligne:last-child{border-bottom:0}
   .j-quand{flex:0 0 84px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
   .j-vide{padding:26px 6px;text-align:center;color:var(--muted);font-size:13px}
+  /* Jours de verification : des pastilles carrees, lisibles au doigt, qui
+     montrent d'un coup d'oeil quels jours sont coches. */
+  .jours{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+  .jour{width:30px;height:30px;border:1px solid var(--line);background:#fff;
+    border-radius:8px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center}
+  .jour.coche{background:#1f7a3d;border-color:#1f7a3d;color:#fff}
+  select.heure{border:1px solid var(--line);border-radius:8px;padding:5px 8px;
+    font-size:13px;background:#fff;color:inherit}
   .seulement-tel{display:none}
   @media(max-width:760px){.side{display:none}.main{padding:16px}.seulement-tel{display:inline-flex}}
 </style>
@@ -233,10 +242,23 @@
 
       <div class="regl">
         <h3>🔄 Mise à jour</h3>
-        <p class="aide">Le maître vérifie une fois par heure si une version plus
-          récente existe. Il ne l'installe jamais dans ton dos.</p>
+        <p class="aide">Le maître regarde si une version plus récente existe, aux
+          jours et à l'heure choisis. Il ne l'installe jamais dans ton dos.</p>
         <label><input type="checkbox" id="maj-auto" onchange="basculerMaj(this.checked)">
           Vérifier automatiquement</label>
+        <!-- Une case par jour plutot qu'un delai en heures : « le mardi a
+             4 h » se verifie d'un coup d'oeil, « toutes les 168 h » non. -->
+        <div class="jours" id="maj-jours">
+          <button class="jour" data-wd="1" onclick="basculerJour(1)">L</button>
+          <button class="jour" data-wd="2" onclick="basculerJour(2)">M</button>
+          <button class="jour" data-wd="3" onclick="basculerJour(3)">M</button>
+          <button class="jour" data-wd="4" onclick="basculerJour(4)">J</button>
+          <button class="jour" data-wd="5" onclick="basculerJour(5)">V</button>
+          <button class="jour" data-wd="6" onclick="basculerJour(6)">S</button>
+          <button class="jour" data-wd="0" onclick="basculerJour(0)">D</button>
+          <span class="aide">à</span>
+          <select id="maj-heure" class="heure" onchange="changerHeure(this.value)"></select>
+        </div>
         <div class="ligne">
           <span class="aide" id="maj-quand">—</span>
           <button class="btn" onclick="verifierMaj()">Vérifier maintenant</button>
@@ -739,9 +761,25 @@ function dureeUptime(s) {
 
 function peindreReglages(j) {
   document.getElementById('maj-auto').checked = !!j.maj.auto;
-  document.getElementById('maj-quand').textContent = j.maj.verifie_s < 0
-    ? 'vérification automatique jamais aboutie'
-    : 'vérifié ' + duree(j.maj.verifie_s);
+  /* Jours : bits indexes par tm_wday (0 = dimanche), comme le firmware. */
+  document.querySelectorAll('#maj-jours .jour').forEach(b => {
+    const wd = Number(b.dataset.wd);
+    b.classList.toggle('coche', (j.maj.jours & (1 << wd)) !== 0);
+  });
+  const sel = document.getElementById('maj-heure');
+  if (sel.options.length === 0) {
+    for (let h = 0; h < 24; h++) {
+      const o = document.createElement('option');
+      o.value = h;
+      o.textContent = String(h).padStart(2, '0') + ' h';
+      sel.appendChild(o);
+    }
+  }
+  if (document.activeElement !== sel) sel.value = String(j.maj.heure);
+  document.getElementById('maj-quand').textContent = (j.maj.auto && j.maj.jours !== 0)
+    ? 'dernière vérification : ' + (j.maj.verifie_s < 0 ? 'jamais' : duree(j.maj.verifie_s))
+    : (j.maj.jours === 0 ? 'aucun jour coché : jamais' 
+                         : 'vérification automatique arrêtée');
   document.getElementById('maj-dispo').textContent = j.maj.dispo
     ? 'version ' + j.maj.dispo + ' disponible sur GitHub (installation pas encore automatisée)'
     : (j.maj.verifie_s < 0 ? '' : 'aucune version plus récente');
@@ -775,6 +813,27 @@ async function chargerReglages() {
 
 /* Un seul aller-retour : l'action et son resultat arrivent ensemble, l'ecran
    ne peut pas afficher un interrupteur qui contredit la carte. */
+/* Un clic sur un jour envoie le masque complet : le firmware ne devine rien,
+   et deux onglets ouverts ne peuvent pas se contredire. */
+function masqueJours() {
+  let m = 0;
+  document.querySelectorAll('#maj-jours .jour').forEach(b => {
+    if (b.classList.contains('coche')) m |= (1 << Number(b.dataset.wd));
+  });
+  return m;
+}
+
+function basculerJour(wd) {
+  const b = document.querySelector('#maj-jours .jour[data-wd="' + wd + '"]');
+  if (!b) return;
+  b.classList.toggle('coche');
+  posterReglage('maj_jours=' + masqueJours());
+}
+
+function changerHeure(v) {
+  posterReglage('maj_heure=' + encodeURIComponent(v));
+}
+
 async function posterReglage(params) {
   try {
     const r = await fetch('/api/reglages?' + params, { method: 'POST', cache: 'no-store' });
