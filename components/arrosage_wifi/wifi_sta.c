@@ -1,5 +1,7 @@
 #include "wifi_sta.h"
 
+#include "led.h"
+
 #include <string.h>
 #include "esp_log.h"
 #include "esp_wifi.h"
@@ -40,6 +42,7 @@ static void sur_evenement_wifi(void *arg, esp_event_base_t base,
            Un noeud sur batterie ne doit pas tourner en boucle a essayer. */
         xEventGroupSetBits(s_bits, BIT_ECHEC);
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+        led_etat(LED_CONNECTE);
         ip_event_got_ip_t *e = (ip_event_got_ip_t *)donnees;
         snprintf(s_ip, sizeof(s_ip), IPSTR, IP2STR(&e->ip_info.ip));
         xEventGroupSetBits(s_bits, BIT_CONNECTE);

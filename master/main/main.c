@@ -83,6 +83,11 @@ void app_main(void)
        (fenetre d'appairage, succes, refus). */
     if (led_demarrer() != ESP_OK) {
         ESP_LOGW(TAG, "LED d'etat indisponible, le reste fonctionne");
+    } else {
+        /* Blanc tant que le reseau n'est pas etabli : on ne sait pas encore
+           si la carte a des identifiants, si elle associe, ou si elle va
+           ouvrir son point d'acces. */
+        led_etat(LED_DEMARRAGE);
     }
 
     /* Bouton : plus d'appui long au demarrage (il effacait le Wi-Fi sans

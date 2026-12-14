@@ -1,5 +1,7 @@
 #include "prov.h"
 
+#include "led.h"
+
 #include <string.h>
 #include <stdlib.h>
 #include <stdlib.h>
@@ -609,6 +611,7 @@ esp_err_t prov_demarrer(const char *prefixe)
     xTaskCreate(tache_coupure_auto, "prov_timeout", 2048, NULL, 3, NULL);
 
     s_demarre = true;
+    led_etat(LED_PORTAIL);
     ESP_LOGI(TAG, "point d'acces '%s' ouvert, page sur http://192.168.4.1/", ssid);
     return ESP_OK;
 }

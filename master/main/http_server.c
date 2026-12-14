@@ -367,7 +367,7 @@ static esp_err_t api_appairage(httpd_req_t *req)
         ESP_LOGW(TAG, "appairage refuse : fenetre fermee");
         /* Rouge mais discret : le refus est volontairement muet pour le pot,
            pas pour l'utilisateur qui vient d'appuyer sur les deux boutons. */
-        led_etat_bref(LED_REFUS, LED_ETEINTE);
+        led_etat_bref(LED_REFUS, LED_APPAIRAGE);
         httpd_resp_set_status(req, "403 Forbidden");
         return httpd_resp_sendstr(req, "{\"ok\":false}");
     }
@@ -400,7 +400,7 @@ static esp_err_t api_appairage(httpd_req_t *req)
              appairage_secondes_restantes());
     /* Vert, puis retour au bleu : la fenetre reste ouverte pour les autres
        pots, et l'utilisateur doit pouvoir le voir. */
-    led_etat_bref(LED_SUCCES, LED_APPAIRAGE);
+    led_etat_bref(LED_SUCCES, LED_CONNECTE);
     return httpd_resp_sendstr(req, reponse);
 }
 

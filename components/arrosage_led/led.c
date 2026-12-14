@@ -30,6 +30,10 @@ static const char *TAG = "led";
 #define ROUGE_V 0
 #define ROUGE_B 0
 
+#define BLANC_R 40
+#define BLANC_V 40
+#define BLANC_B 40
+
 #define ORANGE_R 64
 #define ORANGE_V 24
 #define ORANGE_B 0
@@ -64,7 +68,8 @@ static void respiration(uint8_t r, uint8_t v, uint8_t b)
         int k = (i <= 15) ? i : (30 - i);
         envoyer((uint8_t)(r * k / 15), (uint8_t)(v * k / 15), (uint8_t)(b * k / 15));
         vTaskDelay(pdMS_TO_TICKS(50));
-        if (s_etat != LED_APPAIRAGE && s_etat != LED_DEFAUT) {
+        if (s_etat != LED_APPAIRAGE && s_etat != LED_DEFAUT &&
+            s_etat != LED_DEMARRAGE) {
             return;
         }
     }
@@ -96,6 +101,40 @@ static void tache_led(void *arg)
         }
 
         switch (etat) {
+        case LED_DEMARRAGE:
+            respiration(BLANC_R, BLANC_V, BLANC_B);
+            break;
+        case LED_PORTAIL:
+            /* 400 ms allume, 400 ms eteint : plus pressant qu'une respiration,
+               parce qu'attendre une configuration est une impasse. */
+            envoyer(BLEU_R, BLEU_V, BLEU_B);
+            for (int i = 0; i < 4 && s_etat == LED_PORTAIL; i++) {
+                vTaskDelay(pdMS_TO_TICKS(100));
+            }
+            if (s_etat != LED_PORTAIL) {
+                break;
+            }
+            envoyer(0, 0, 0);
+            for (int i = 0; i < 4 && s_etat == LED_PORTAIL; i++) {
+                vTaskDelay(pdMS_TO_TICKS(100));
+            }
+            break;
+        case LED_CONNECTE:
+            /* Un eclat de 60 ms toutes les 10 s. La LED dit "je vis" sans
+               faire veilleuse : une lueur verte permanente la nuit dans un
+               salon est insupportable, et coute 10 mA en continu. */
+            for (int i = 0; i < 100; i++) {
+                if (s_etat != LED_CONNECTE) {
+                    break;
+                }
+                vTaskDelay(pdMS_TO_TICKS(100));
+            }
+            if (s_etat == LED_CONNECTE) {
+                envoyer(VERT_R, VERT_V, VERT_B);
+                vTaskDelay(pdMS_TO_TICKS(60));
+                envoyer(0, 0, 0);
+            }
+            break;
         case LED_APPAIRAGE:
             respiration(BLEU_R, BLEU_V, BLEU_B);
             break;

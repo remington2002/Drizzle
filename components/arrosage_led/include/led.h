@@ -21,6 +21,9 @@
  *  pleine puissance dans un salon, la nuit, est agressive. */
 typedef enum {
     LED_ETEINTE = 0,
+    LED_DEMARRAGE,   /* blanc, respiration : la carte s'initialise */
+    LED_PORTAIL,     /* bleu, clignotement rapide : point d'acces ouvert */
+    LED_CONNECTE,    /* vert, un eclat bref toutes les 10 s */
     LED_APPAIRAGE,   /* bleu, respiration lente */
     LED_SUCCES,      /* vert fixe, puis eteint au bout de 3 s */
     LED_REFUS,       /* rouge, trois eclats */

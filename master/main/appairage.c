@@ -42,7 +42,7 @@ bool appairage_fenetre_ouverte(void)
     if (maintenant_ms() >= s_fenetre_fin_ms) {
         s_fenetre_fin_ms = 0;
         ESP_LOGI(TAG, "fenetre d'appairage expiree");
-        led_etat(LED_ETEINTE);
+        led_etat(LED_CONNECTE);
         return false;
     }
     return true;
@@ -60,7 +60,7 @@ int appairage_secondes_restantes(void)
 void appairage_fermer_fenetre(void)
 {
     s_fenetre_fin_ms = 0;
-    led_etat(LED_ETEINTE);
+    led_etat(LED_CONNECTE);
 }
 
 /* Tache de fond : attend un appui LONG sur le bouton du maitre et ouvre la
