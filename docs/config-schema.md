@@ -50,10 +50,10 @@ Namespace `arrosage`, clé `pot`, stockage **blob binaire** (`sizeof(pot_config_
 
 ## Tests
 
-`tests/host/` — 17 tests, exécutés avec MSVC (pas besoin de la carte) :
+`tests/host/` — exécutés avec MSVC (pas besoin de la carte) :
 
 ```bash
-E:/Espressif/run_host_tests.bat
+tests/host/run.bat
 ```
 
 Le harnais fournit des stubs : `unity.h` (assertions), `cjson_stub.c`

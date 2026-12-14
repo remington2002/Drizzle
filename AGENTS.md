@@ -71,8 +71,15 @@ pour toujours. Avant chaque commit, ces cinq familles sont interdites :
 La vérification tient en une commande, à lancer avant de pousser :
 
 ```sh
-git ls-files -z | xargs -0 grep -nE "192\.168\.[0-9]+|([0-9a-f]{2}:){5}"
+# adresses privees, MAC, chemins de disque personnels, code d'acces historique
+git ls-files -z | xargs -0 grep -nE "192\.168\.[0-9]+|([0-9a-f]{2}:){5}|[A-Z]:[\/](Users|projects|Espressif)|124816"
+
+# et l'historique, pas seulement l'arbre : un secret retire reste lisible
+git log --all -p | grep -nE "124816|dr1zzle|C95E82|14:[cC]1:[9][fF]"
 ```
+
+Les valeurs d'exemple assumées sont `192.168.1.100` (maître), `192.168.4.1`
+(passerelle du point d'accès, imposée par l'ESP) et `AA:BB:CC:DD:EE:FF`.
 
 ## Non négociable
 
