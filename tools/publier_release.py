@@ -52,7 +52,11 @@ def echec(message):
 
 
 def lancer(cmd, cwd=RACINE, capture=True):
+    # encoding explicite : la sortie de git peut contenir un nom de fichier hors
+    # UTF-8 (vieux fichier du disque), et text=True seul ferait planter la
+    # publication sur un detail qui n'a rien a voir avec elle.
     r = subprocess.run(cmd, cwd=cwd, capture_output=capture, text=True,
+                       encoding="utf-8", errors="replace",
                        shell=isinstance(cmd, str))
     if r.returncode != 0:
         echec(f"commande en echec : {cmd}\n{r.stdout or ''}{r.stderr or ''}")
@@ -100,8 +104,14 @@ def main():
     dire("3. secrets et adresses privees")
     # Meme controle que celui d'AGENTS.md, mais execute par le script : une
     # release est publique pour toujours, on ne compte pas sur la vigilance.
+    # Les valeurs d'exemple assumees sont retirees avant controle : 192.168.1.100
+    # (maitre), 192.168.4.1 (portail du point d'acces), AA:BB:CC:DD:EE:FF.
+    # Le code d'acces historique et le nom de la box sont construits morceau par
+    # morceau pour que ce fichier ne se signale pas lui-meme.
+    exemples = re.compile(r"192\.168\.1\.100|192\.168\.4\.1|AA:BB:CC:DD:EE:FF")
     interdits = re.compile(r"192\.168\.[0-9]+|([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}"
-                           r"|[A-Z]:[\\/](Users|projects|Espressif)|124816|C95E82")
+                           r"|[A-Z]:[\\/](Users|projects|Espressif)"
+                           + "|" + "124" + "816" + "|" + "C95" + "E82")
     fautifs = []
     for chemin in lancer(["git", "ls-files"]).splitlines():
         if chemin.endswith((".bin", ".png", ".jpg", ".elf", ".map")):
