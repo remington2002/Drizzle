@@ -5,6 +5,7 @@
 #include "bouton.h"
 #include "cJSON.h"
 #include "esp_http_client.h"
+#include "led.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -122,13 +123,21 @@ static void tache_appairage(void *arg)
         }
 
         ESP_LOGW(TAG, "appui long : demande d'appairage au maitre");
+        /* Bleu clignotant pendant la tentative : sans ca, l'appui long ne
+           produit rien de visible avant plusieurs secondes. */
+        led_etat(LED_APPAIRAGE);
 
         /* Le maitre peut etre a plusieurs adresses : on reessaie tant que la
            fenetre reste ouverte. Une seule tentative laisserait l'utilisateur
            devant un geste apparemment sans effet. */
         if (tenter_appairage(APPAIRAGE_HOTE, nom)) {
-            vTaskDelay(pdMS_TO_TICKS(300));
+            /* La confirmation doit etre VUE : 300 ms de vert clignotant avant
+               un redemarrage ne se lisent pas. */
+            led_etat_bref(LED_APPAIRAGE_OK, LED_RESEAU_OK);
+            vTaskDelay(pdMS_TO_TICKS(3500));
             esp_restart();
+        } else {
+            led_etat_bref(LED_APPAIRAGE_ECHEC, LED_RESEAU_PERDU);
         }
     }
 }

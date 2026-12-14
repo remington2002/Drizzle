@@ -611,7 +611,7 @@ esp_err_t prov_demarrer(const char *prefixe)
     xTaskCreate(tache_coupure_auto, "prov_timeout", 2048, NULL, 3, NULL);
 
     s_demarre = true;
-    led_etat(LED_PORTAIL);
+    led_etat(LED_AP_OUVERT);
     ESP_LOGI(TAG, "point d'acces '%s' ouvert, page sur http://192.168.4.1/", ssid);
     return ESP_OK;
 }
@@ -713,6 +713,7 @@ esp_err_t prov_arreter(void)
         s_ap_netif = NULL;
     }
     s_demarre = false;
+    led_etat(LED_RESEAU_PERDU);
     ESP_LOGI(TAG, "point d'acces ferme");
     return ESP_OK;
 }

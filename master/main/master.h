@@ -38,13 +38,6 @@ esp_err_t broker_demarrer(void);
  */
 esp_err_t http_demarrer(void);
 
-/** Etat le plus grave parmi les pots, pour la LED du boitier.
- *
- *  L'ordre suit la gravite : excess d'eau (on est en train de tuer la plante)
- *  > soif (il faut agir) > arrosage en cours > pot muet (on ne sait pas)
- *  > tout va bien.
- */
-int pots_etat_led(void);
 
 /**
  * Met a jour l'etat d'un pot, appele a chaque mesure recue par MQTT.

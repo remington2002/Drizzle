@@ -9,6 +9,8 @@
 #include "prov.h"
 #include "mqtt_noeud.h"
 
+#include "led.h"
+
 /* Publication des mesures vers le maitre.
 
    Volontairement minimal : nous ne sommes pas une passerelle, juste un capteur
@@ -29,16 +31,21 @@ static void sur_evenement(void *arg, esp_event_base_t base, int32_t id, void *do
     switch ((esp_mqtt_event_id_t)id) {
     case MQTT_EVENT_CONNECTED:
         s_connecte = true;
+        /* Vert fixe : le noeud peut joindre le maitre. C'est TOUTE la
+           signification du vert cote client. */
+        led_etat(LED_RESEAU_OK);
         ESP_LOGI(TAG, "connecte au maitre, topic '%s'", s_topic);
         break;
     case MQTT_EVENT_DISCONNECTED:
         /* Sans maitre, le pot continue sur ses seuils locaux. On ne bloque
            rien : la reconnexion est automatique. */
         s_connecte = false;
+        led_etat(LED_RESEAU_PERDU);
         ESP_LOGW(TAG, "deconnecte du maitre");
         break;
     case MQTT_EVENT_ERROR:
         s_connecte = false;
+        led_etat(LED_RESEAU_PERDU);
         ESP_LOGW(TAG, "erreur MQTT, reconnexion automatique");
         break;
     default:

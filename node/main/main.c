@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "esp_log.h"
 #include "appairage_noeud.h"
+#include "led.h"
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -56,6 +57,15 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(err);
 
+    /* LED d'etat : la seule chose que l'utilisateur voit du noeud. Rouge fixe
+       tant qu'il ne joint pas le maitre ; bleu respirant si le point d'acces
+       s'ouvre ; vert fixe des que le broker repond. */
+    if (led_demarrer() != ESP_OK) {
+        ESP_LOGW(TAG, "LED d'etat indisponible, le reste fonctionne");
+    } else {
+        led_etat(LED_RESEAU_PERDU);
+    }
+
     /* Premier demarrage ou Wi-Fi efface : on ouvre le point d'acces.
        L'utilisateur se connecte depuis son telephone, saisit le Wi-Fi de la
        maison, le boitier redemarre tout seul. */
@@ -106,7 +116,14 @@ void app_main(void)
        mDNS : le bail DHCP d'une Freebox n'est pas garanti stable, et un pot
        muet parce que le maitre a change d'adresse serait incomprehensible
        pour l'utilisateur. */
-    #define MAITRE_HOTE "192.168.1.100"   /* exemple : voir appairage_noeud.h */
+    /* Adresse du maitre : fournie au build (-DDRIZZLE_MAITRE=...), jamais
+       ecrite dans le depot. Sans elle, le noeud n'a aucun moyen de joindre le
+       maitre -- c'est le trou a combler par la decouverte reseau. */
+    #ifdef DRIZZLE_MAITRE
+    #define MAITRE_HOTE DRIZZLE_MAITRE
+    #else
+    #define MAITRE_HOTE "192.168.1.100"
+    #endif
 
     if (wifi == WIFI_STA_CONNECTE) {
         esp_err_t merr = mqtt_noeud_demarrer(MAITRE_HOTE);

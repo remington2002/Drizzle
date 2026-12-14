@@ -38,11 +38,14 @@ static void sur_evenement_wifi(void *arg, esp_event_base_t base,
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         wifi_event_sta_disconnected_t *d = (wifi_event_sta_disconnected_t *)donnees;
         s_derniere_erreur = d->reason;
+        /* Rouge fixe : plus de reseau local. C'est l'information la plus utile
+           du boitier -- « il n'est plus joignable ». */
+        led_etat(LED_RESEAU_PERDU);
         /* Pas de reconnexion automatique : on laisse l'appelant decider.
            Un noeud sur batterie ne doit pas tourner en boucle a essayer. */
         xEventGroupSetBits(s_bits, BIT_ECHEC);
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
-        led_etat(LED_CONNECTE);
+        led_etat(LED_RESEAU_OK);
         ip_event_got_ip_t *e = (ip_event_got_ip_t *)donnees;
         snprintf(s_ip, sizeof(s_ip), IPSTR, IP2STR(&e->ip_info.ip));
         xEventGroupSetBits(s_bits, BIT_CONNECTE);
