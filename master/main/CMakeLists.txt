@@ -1,7 +1,7 @@
 idf_component_register(
     SRCS "main.c" "broker.c" "http_server.c" "jeton.c" "mqtt_local.c"
          "maj.c" "maj_version.c" "decide.c" "especes.c" "horloge.c"
-         "catalogue.c" "secrets.c" "appairage.c" "pots.c"
+         "catalogue.c" "secrets.c" "appairage.c" "pots.c" "reglages.c"
     INCLUDE_DIRS "."
     REQUIRES arrosage_common arrosage_config arrosage_prov arrosage_led arrosage_wifi arrosage_decouverte nvs_flash esp_netif
              esp_event esp_http_server mqtt json esp_http_client esp-tls spiffs

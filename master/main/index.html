@@ -126,7 +126,26 @@
   .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
   .note{background:var(--amber-soft);border:1px solid #f0dcb8;color:#7a4f07;border-radius:9px;
     padding:10px 13px;font-size:12.5px;margin:14px 0 0}
-  @media(max-width:760px){.side{display:none}.main{padding:16px}}
+  /* Navigation laterale : deux vues, pas plus. Une arborescence a trois
+     niveaux pour un boitier qui arrose des pots serait du theatre. */
+  .nav{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+  .nav button{all:unset;cursor:pointer;padding:8px 10px;border-radius:8px;font-size:13.5px;
+    color:#c3cbbc;display:flex;align-items:center;gap:8px}
+  .nav button:hover{background:#1c231a}
+  .nav button.actif{background:#1f2a1c;color:#fff;font-weight:600}
+
+  /* Reglages : des cartes, une question par carte. */
+  .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+  .regl{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:15px 16px;display:flex;flex-direction:column;gap:11px}
+  .regl h3{margin:0;font-size:15px;font-weight:650;display:flex;align-items:center;gap:8px}
+  .regl .aide{margin:0;color:var(--muted);font-size:12.5px;line-height:1.4}
+  .regl .ligne{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+  .regl label{display:flex;align-items:center;gap:9px;font-size:13.5px;cursor:pointer}
+  .regl input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);cursor:pointer}
+  .regl .valeur{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+  .seulement-tel{display:none}
+  @media(max-width:760px){.side{display:none}.main{padding:16px}.seulement-tel{display:inline-flex}}
 </style>
 </head>
 <body>
@@ -137,10 +156,15 @@
       <div class="dot">🌱</div>
       <div><b>Drizzle</b><small>maître</small></div>
     </div>
+    <nav class="nav">
+      <button id="nav-pots" class="actif" onclick="afficherVue('pots')">🪴 Mes pots</button>
+      <button id="nav-reglages" onclick="afficherVue('reglages')">⚙️ Réglages</button>
+    </nav>
     <div class="foot" id="pied">maître</div>
   </aside>
 
   <main class="main">
+  <div id="vue-pots">
     <div class="top">
       <h1>Mes pots</h1>
       <span class="pill" id="etat-reseau"><i></i> connexion…</span>
@@ -173,6 +197,80 @@
       Le maître attend les mesures des pots. Si rien n'apparaît, vérifie que le
       pot est bien connecté au Wi-Fi et que le mot de passe MQTT correspond.
     </div>
+  </div><!-- /vue-pots -->
+
+  <!-- Reglages : uniquement ce qu'un utilisateur peut avoir besoin de changer.
+       Aucun reglage technique (port, topic, seuil) : chacun de ceux-la est une
+       facon de rendre le boitier muet, et personne ne viendra le reparer. -->
+  <section id="vue-reglages" hidden>
+    <div class="top">
+      <h1>Réglages</h1>
+      <div class="spacer"></div>
+      <button class="btn" onclick="chargerReglages()">Rafraîchir</button>
+    </div>
+
+    <div class="banner" id="regl-message" style="display:none">
+      <span>✓</span><div id="regl-message-txt"></div>
+    </div>
+
+    <div class="grille">
+
+      <div class="regl">
+        <h3>🔄 Mise à jour</h3>
+        <p class="aide">Le maître vérifie une fois par heure si une version plus
+          récente existe. Il ne l'installe jamais dans ton dos.</p>
+        <label><input type="checkbox" id="maj-auto" onchange="basculerMaj(this.checked)">
+          Vérifier automatiquement</label>
+        <div class="ligne">
+          <span class="aide" id="maj-quand">—</span>
+          <button class="btn" onclick="verifierMaj()">Vérifier maintenant</button>
+        </div>
+        <div class="aide" id="maj-dispo"></div>
+      </div>
+
+      <div class="regl">
+        <h3>🔗 Ajouter un pot</h3>
+        <p class="aide">Ouvre la fenêtre 120 secondes, puis appuie 3 secondes sur
+          le bouton du pot. Le pot trouve le maître tout seul.</p>
+        <div class="ligne">
+          <span class="aide" id="pair-etat">fenêtre fermée</span>
+          <button class="btn" onclick="ouvrirAppairage()">Ouvrir 120 s</button>
+        </div>
+      </div>
+
+      <div class="regl">
+        <h3>📶 Réseau</h3>
+        <p class="aide">Changer de Wi-Fi coupe la liaison jusqu'au redémarrage :
+          les pots restent appairés, mais il faudra les laisser se reconnecter.</p>
+        <div class="ligne"><span class="aide">connecté à</span>
+          <span class="valeur" id="net-ssid">—</span></div>
+        <div class="ligne"><span class="aide">adresse</span>
+          <span class="valeur" id="net-ip">—</span></div>
+        <button class="btn" onclick="changerWifi()">Changer de Wi-Fi</button>
+      </div>
+
+      <div class="regl">
+        <h3>🌿 Catalogue</h3>
+        <p class="aide">Liste des espèces et de leurs seuils, téléchargée depuis
+          GitHub. Sans Internet, le maître garde la liste embarquée.</p>
+        <div class="ligne"><span class="aide">version</span>
+          <span class="valeur" id="cat-version">—</span></div>
+        <div class="ligne"><span class="aide">origine</span>
+          <span class="valeur" id="cat-origine">—</span></div>
+        <button class="btn" onclick="majCatalogue()">Actualiser</button>
+      </div>
+
+      <div class="regl">
+        <h3>ℹ️ Boîtier</h3>
+        <div class="ligne"><span class="aide">firmware</span>
+          <span class="valeur" id="boitier-version">—</span></div>
+        <div class="ligne"><span class="aide">allumé depuis</span>
+          <span class="valeur" id="boitier-uptime">—</span></div>
+      </div>
+
+    </div>
+  </section>
+
   </main>
 </div>
 
@@ -559,6 +657,121 @@ function dateSynchro(p) {
 function boucle() {
   if (timer) clearInterval(timer);
   timer = setInterval(charger, 3000);
+}
+
+
+/* ---------------------------------------------------------------- */
+/* Reglages                                                          */
+/* ---------------------------------------------------------------- */
+
+let vueActive = 'pots';
+let timerReglages = null;
+
+/* Nommee afficherVue et non afficher : la page avait deja un afficher(pots)
+   qui dessine les cartes des pots. Le remplacer faisait disparaitre la liste
+   entiere au bout de trois secondes, quand la boucle de rafraichissement
+   appelait afficher(d.pots) -- sans aucune erreur visible. */
+function afficherVue(nom) {
+  vueActive = nom;
+  document.getElementById('vue-pots').hidden = (nom !== 'pots');
+  document.getElementById('vue-reglages').hidden = (nom !== 'reglages');
+  document.getElementById('nav-pots').classList.toggle('actif', nom === 'pots');
+  document.getElementById('nav-reglages').classList.toggle('actif', nom === 'reglages');
+  if (nom === 'reglages') { chargerReglages(); boucleReglages(); }
+}
+
+/* « il y a 12 min » plutot qu'un « a jour » : sans horodatage, impossible de
+   distinguer « rien a signaler » de « la verification ne tourne plus ». */
+function duree(s) {
+  if (s === null || s < 0) return 'jamais vérifié';
+  if (s < 60) return 'il y a ' + Math.round(s) + ' s';
+  if (s < 3600) return 'il y a ' + Math.round(s / 60) + ' min';
+  return 'il y a ' + Math.round(s / 3600) + ' h';
+}
+
+function dureeUptime(s) {
+  if (s < 3600) return Math.round(s / 60) + ' min';
+  if (s < 86400) return Math.round(s / 3600) + ' h';
+  return Math.floor(s / 86400) + ' j ' + Math.round((s % 86400) / 3600) + ' h';
+}
+
+function peindreReglages(j) {
+  document.getElementById('maj-auto').checked = !!j.maj.auto;
+  document.getElementById('maj-quand').textContent = j.maj.verifie_s < 0
+    ? 'vérification automatique jamais aboutie'
+    : 'vérifié ' + duree(j.maj.verifie_s);
+  document.getElementById('maj-dispo').textContent = j.maj.dispo
+    ? 'version ' + j.maj.dispo + ' disponible sur GitHub (installation pas encore automatisée)'
+    : (j.maj.verifie_s < 0 ? '' : 'aucune version plus récente');
+
+  const reste = j.appairage.restant_s;
+  document.getElementById('pair-etat').textContent = reste > 0
+    ? 'fenêtre ouverte, ' + reste + ' s'
+    : 'fenêtre fermée';
+
+  document.getElementById('net-ssid').textContent = j.reseau.ssid || 'hors ligne';
+  document.getElementById('net-ip').textContent = j.reseau.ip || '—';
+
+  document.getElementById('cat-version').textContent = 'v' + j.catalogue.version +
+    ' · ' + j.catalogue.total + ' espèces';
+  /* « flash » ne veut pas dire « pas d'Internet » : le maitre demarre toujours
+     sur la liste embarquee et ne telecharge que si son cache a 24 h. */
+  document.getElementById('cat-origine').textContent =
+    j.catalogue.origine === 'github' ? 'GitHub' : 'embarquée dans le firmware';
+
+  document.getElementById('boitier-version').textContent = j.version;
+  document.getElementById('boitier-uptime').textContent = dureeUptime(j.uptime_s);
+}
+
+async function chargerReglages() {
+  try {
+    const r = await fetch('/api/reglages', { cache: 'no-store' });
+    if (!r.ok) return;
+    peindreReglages(await r.json());
+  } catch (e) { /* le boitier redemarre : on retentera */ }
+}
+
+/* Un seul aller-retour : l'action et son resultat arrivent ensemble, l'ecran
+   ne peut pas afficher un interrupteur qui contredit la carte. */
+async function posterReglage(params) {
+  try {
+    const r = await fetch('/api/reglages?' + params, { method: 'POST', cache: 'no-store' });
+    if (!r.ok) { message('le maître a refusé la demande'); return; }
+    const j = await r.json();
+    peindreReglages(j);
+    message(j.message || '');
+  } catch (e) {}
+}
+
+/* Le message d'une action doit rester lisible : la boucle de rafraichissement
+   repasse toutes les 2 s, elle effacerait un bandeau affiche une seconde. */
+let timerMessage = null;
+function message(txt) {
+  const b = document.getElementById('regl-message');
+  document.getElementById('regl-message-txt').textContent = txt;
+  b.style.display = txt ? 'flex' : 'none';
+  if (timerMessage) clearTimeout(timerMessage);
+  if (txt) timerMessage = setTimeout(() => { b.style.display = 'none'; }, 6000);
+}
+
+function basculerMaj(actif) { posterReglage('maj_auto=' + (actif ? 1 : 0)); }
+function verifierMaj() { posterReglage('action=maj'); }
+function ouvrirAppairage() { posterReglage('action=appairage'); }
+function majCatalogue() { posterReglage('action=catalogue'); }
+
+function changerWifi() {
+  if (!confirm('Le Wi-Fi du maître va être redémarré en mode configuration.\n' +
+               'Tu devras rejoindre son réseau et saisir le nouveau mot de passe.\n\nContinuer ?'))
+    return;
+  posterReglage('action=portail');
+  alert('Au prochain redémarrage, appuie deux fois sur le bouton BOOT du maître.');
+}
+
+function boucleReglages() {
+  if (timerReglages) clearTimeout(timerReglages);
+  timerReglages = setTimeout(async () => {
+    if (vueActive === 'reglages') { await chargerReglages(); boucleReglages(); }
+  }, 2000);
 }
 
 (async function demarrer() {

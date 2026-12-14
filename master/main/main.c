@@ -20,6 +20,7 @@
 #include "master.h"
 
 #include "decouverte.h"
+#include "reglages.h"
 #include "maj.h"
 
 /* Maitre Drizzle : broker MQTT, interface web, future decision d'arrosage.
@@ -182,6 +183,10 @@ void app_main(void)
     /* Avant l'interface : elle precharge les pots deja configures. */
     pots_demarrer();
     ESP_ERROR_CHECK(http_demarrer());
+
+    /* Reglages avant la detection de mise a jour : la tache a besoin de savoir
+       si l'utilisateur a demande qu'on ne verifie pas. */
+    reglages_demarrer();
 
     /* Detection de mise a jour. Depôt vide : la tache se contente de reessayer
        sans rien casser. A renseigner quand une release existe. */

@@ -21,6 +21,9 @@
 #include "especes.h"
 #include "catalogue.h"
 #include "horloge.h"
+#include "reglages.h"
+#include "prov.h"
+#include "wifi_sta.h"
 
 /* Serveur web du maitre : sert l'interface et expose l'etat des pots en JSON.
 
@@ -521,6 +524,129 @@ static esp_err_t api_espece(httpd_req_t *req)
     return httpd_resp_sendstr(req, "{\"ok\":true}");
 }
 
+/*
+ * GET  /api/reglages  -> etat complet des reglages
+ * POST /api/reglages?maj_auto=1&action=maj
+ *
+ * Les seuls reglages que l'utilisateur peut changer depuis l'interface. Ce
+ * n'est pas une page de configuration technique : chaque reglage ici repond a
+ * une question que se pose quelqu'un devant le boitier (« est-ce qu'il se met
+ * a jour tout seul ? », « comment j'ajoute un pot ? »).
+ *
+ * POST accepte :
+ *   maj_auto=0|1        interrupteur de mise a jour automatique
+ *   action=maj          verification immediate, sans attendre l'heure
+ *   action=appairage    ouvre la fenetre d'appairage 120 s
+ *   action=portail      rouvre le portail Wi-Fi au prochain demarrage
+ *   action=catalogue    retente le telechargement du catalogue
+ *
+ * La reponse est TOUJOURS l'etat complet : l'interface n'a pas a recoller
+ * deux reponses contradictoires pour afficher un interrupteur. Deux appels
+ * concurrents (un telephone, un PC) ne peuvent donc pas se contredire
+ * durablement.
+ */
+static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
+{
+    char dispo[32];
+    const char *v = maj_version_disponible();
+    if (v) {
+        snprintf(dispo, sizeof dispo, "\"%s\"", v);
+    } else {
+        snprintf(dispo, sizeof dispo, "null");
+    }
+
+    const char *ip = wifi_sta_ip();
+    const char *ssid = wifi_sta_ssid();
+    if (ip == NULL) {
+        ip = "";
+    }
+    if (ssid == NULL) {
+        ssid = "";
+    }
+
+    char tampon[512];
+    int n = snprintf(tampon, sizeof tampon,
+                     "{\"version\":\"%s\",\"uptime_s\":%lld,"
+                     "\"maj\":{\"auto\":%s,\"verifie_s\":%lld,\"dispo\":%s},"
+                     "\"catalogue\":{\"version\":%u,\"origine\":\"%s\",\"total\":%u},"
+                     "\"appairage\":{\"restant_s\":%d},"
+                     "\"reseau\":{\"ip\":\"%s\",\"ssid\":\"%s\"},"
+                     "\"message\":\"%s\"}",
+                     ARROSAGE_VERSION,
+                     (long long)(esp_timer_get_time() / 1000000),
+                     reglages_maj_auto() ? "true" : "false",
+                     (long long)maj_derniere_verification_s(),
+                     dispo,
+                     (unsigned)catalogue_version(),
+                     catalogue_origine() ? catalogue_origine() : "",
+                     (unsigned)catalogue_nombre(),
+                     appairage_fenetre_ouverte() ? appairage_secondes_restantes() : 0,
+                     ip, ssid,
+                     message ? message : "");
+    if (n <= 0 || n >= (int)sizeof tampon) {
+        httpd_resp_set_status(req, "500 Internal Server Error");
+        return httpd_resp_sendstr(req, "{\"ok\":false}");
+    }
+
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, tampon);
+}
+
+static esp_err_t api_reglages(httpd_req_t *req)
+{
+    char query[96] = { 0 };
+    const char *message = "";
+
+    if (req->method == HTTP_POST &&
+        httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK &&
+        query[0] != '\0') {
+
+        char valeur[16];
+
+        if (httpd_query_key_value(query, "maj_auto", valeur, sizeof(valeur)) == ESP_OK) {
+            esp_err_t err = reglages_definir_maj_auto(valeur[0] == '1');
+            if (err != ESP_OK) {
+                httpd_resp_set_status(req, "500 Internal Server Error");
+                return httpd_resp_sendstr(req, "{\"ok\":false}");
+            }
+            message = (valeur[0] == '1')
+                        ? "verification automatique activee"
+                        : "verification automatique desactivee";
+        }
+
+        if (httpd_query_key_value(query, "action", valeur, sizeof(valeur)) == ESP_OK) {
+            if (strcmp(valeur, "maj") == 0) {
+                maj_verifier_maintenant();
+                message = "verification demandee";
+            } else if (strcmp(valeur, "appairage") == 0) {
+                appairage_ouvrir_fenetre();
+                message = "fenetre ouverte 120 s : appuyez 3 s sur le bouton du pot";
+            } else if (strcmp(valeur, "portail") == 0) {
+                /* Ne coupe pas le Wi-Fi dans le dos d'une requete en cours :
+                   le portail s'ouvrira au demarrage suivant. */
+                prov_forcer_portail();
+                message = "le portail Wi-Fi s'ouvrira au prochain demarrage";
+            } else if (strcmp(valeur, "catalogue") == 0) {
+                /* Asynchrone : le telechargement tourne dans sa propre tache.
+                   On dit ce qui a ete lance, pas ce qui va reussir. */
+                esp_err_t err = catalogue_rafraichir();
+                if (err == ESP_OK) {
+                    message = "telechargement du catalogue lance";
+                } else if (err == ESP_ERR_INVALID_STATE) {
+                    message = "deja tente il y a moins d'une minute";
+                } else {
+                    message = "telechargement impossible";
+                }
+            } else {
+                httpd_resp_set_status(req, "400 Bad Request");
+                return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"action\"}");
+            }
+        }
+    }
+
+    return reglages_envoyer(req, message);
+}
+
 esp_err_t http_demarrer(void)
 {
     if (s_verrou == NULL) {
@@ -552,7 +678,7 @@ esp_err_t http_demarrer(void)
     }
 
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.max_uri_handlers = 8;
+    cfg.max_uri_handlers = 10;
     /* Pile modeste : les reponses sont courtes et construites sur le tas. */
     cfg.stack_size = 6144;
     /* Le serveur web, le broker MQTT et les clients du broker partagent le
@@ -577,6 +703,8 @@ esp_err_t http_demarrer(void)
         { .uri = "/api/especes", .method = HTTP_GET,  .handler = api_especes },
         { .uri = "/api/espece",  .method = HTTP_GET,  .handler = api_espece_fiche },
         { .uri = "/api/espece",  .method = HTTP_POST, .handler = api_espece },
+        { .uri = "/api/reglages", .method = HTTP_GET,  .handler = api_reglages },
+        { .uri = "/api/reglages", .method = HTTP_POST, .handler = api_reglages },
         { .uri = "/appairage",    .method = HTTP_POST, .handler = api_appairage },
         /* Toute autre route ramene a la page : un telephone qui tape une URL
            au hasard doit tomber sur l'interface, pas sur une erreur. */

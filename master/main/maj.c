@@ -11,6 +11,7 @@
 #include "freertos/task.h"
 #include "version.h"
 #include "maj.h"
+#include "reglages.h"
 
 static const char *TAG = "maj";
 
@@ -24,6 +25,13 @@ static const char *TAG = "maj";
 static char s_reponse[REPONSE_MAX];
 static int  s_reponse_len = 0;
 static char s_version_dispo[24] = {0};
+
+/* Heure de la derniere interrogation reussie, en ms depuis le demarrage.
+   0 = jamais interroge. L'interface s'en sert pour dire « verifie il y a
+   12 min » plutot qu'un « a jour » qui ne prouve rien. */
+static volatile int64_t s_derniere_verif_ms = 0;
+/* Demande de verification immediate, posee par l'interface. */
+static volatile bool s_forcer = false;
 
 /* ---------------------------------------------------------------- */
 /* Interrogation de GitHub                                           */
@@ -112,6 +120,11 @@ static bool verifier_une_fois(const char *depot)
         ESP_LOGW(TAG, "GitHub injoignable : %s", esp_err_to_name(err));
         return false;
     }
+    /* GitHub a repondu : la verification a bien eu lieu, meme si la reponse
+       est un 404 (aucune release publiee). Sans cette ligne, l'interface
+       affichait « jamais verifie » alors que le boitier venait d'interroger
+       GitHub -- un mensonge qui fait croire a une tache morte. */
+    s_derniere_verif_ms = esp_timer_get_time() / 1000;
     if (statut != 200) {
         /* 404 = aucune release publiee. Ce n'est pas une panne. */
         ESP_LOGI(TAG, "GitHub repond %d (aucune release ?)", statut);
@@ -142,9 +155,24 @@ static bool verifier_une_fois(const char *depot)
 static void tache_maj(void *arg)
 {
     const char *depot = arg;
+    /* L'echeance est absolue : une verification forcee ne decale pas la
+       prochaine verification periodique. */
+    int64_t prochaine = 0;
     while (true) {
-        verifier_une_fois(depot);
-        vTaskDelay(pdMS_TO_TICKS(MAJ_INTERVALLE_MS));
+        int64_t maintenant = esp_timer_get_time() / 1000;
+
+        bool forcer = s_forcer;
+        if (forcer) {
+            s_forcer = false;
+        }
+        /* Desactivee, la tache ne fait rien du tout : aucune requete, aucun
+           reveil reseau. Elle reboucle une fois par seconde, ce qui ne coute
+           rien a un boitier alimente sur secteur. */
+        if (forcer || (reglages_maj_auto() && maintenant >= prochaine)) {
+            verifier_une_fois(depot);
+            prochaine = esp_timer_get_time() / 1000 + MAJ_INTERVALLE_MS;
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }
 
@@ -161,4 +189,17 @@ esp_err_t maj_demarrer(const char *depot)
 const char *maj_version_disponible(void)
 {
     return s_version_dispo[0] ? s_version_dispo : NULL;
+}
+
+int64_t maj_derniere_verification_s(void)
+{
+    if (s_derniere_verif_ms == 0) {
+        return -1;   /* jamais verifie */
+    }
+    return (esp_timer_get_time() / 1000 - s_derniere_verif_ms) / 1000;
+}
+
+void maj_verifier_maintenant(void)
+{
+    s_forcer = true;
 }

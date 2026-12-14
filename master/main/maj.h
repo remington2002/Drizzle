@@ -18,6 +18,9 @@
 #define MAJ_TOPIC_AUTO   "drizzle/maj/dispo"
 #define MAJ_INTERVALLE_MS (60 * 60 * 1000)   /* une heure, non reglable */
 
+/** Prefixe de l'URL GitHub utilisee par le maitre (pour l'afficher). */
+#define MAJ_DEPOT_AFFICHE "remington2002/Drizzle"
+
 /** Resultat de la comparaison de deux versions "X.Y.Z". */
 typedef enum {
     MAJ_EGALE = 0,
@@ -46,3 +49,15 @@ esp_err_t maj_demarrer(const char *depot);
 
 /** Version la plus recente connue, ou NULL si jamais verifie. */
 const char *maj_version_disponible(void);
+
+/**
+ * Secondes ecoulees depuis la derniere verification reussie, -1 si aucune.
+ *
+ * L'interface affiche « verifie il y a 12 min » plutot qu'un « a jour » qui ne
+ * prouve rien : sans horodatage, impossible de distinguer « rien a signaler »
+ * de « la tache est morte ».
+ */
+int64_t maj_derniere_verification_s(void);
+
+/** Demande une verification immediate, sans attendre l'heure suivante. */
+void maj_verifier_maintenant(void);
