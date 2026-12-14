@@ -19,6 +19,24 @@ qu'on ne peut pas aller réparer :
 
 Rien pour l'instant.
 
+## 0.1.1 — 2026-12-15
+
+- **Les arrosages s'arrêtent au déclenchement d'une mise à jour.** Le garde-fou
+  existait depuis le début dans la décision (`ACTION_SKIP_MAJ`) mais dormait :
+  les deux appelants passaient `false` en dur. Il est branché sur un verrou
+  porté par le maître, visible dans l'interface, et le journal garde trace de
+  la suspension et de la reprise.
+- Un sol sec n'est plus pris pour une sonde morte. La garde « sonde absente »
+  juge maintenant par rapport à la calibration (25 % de marge, au moins 150
+  comptes) au lieu d'un plancher fixe : avec une sonde dont le sec est en bas,
+  la lecture la plus juste du moment était refusée.
+- Le pot qui ne peut pas mesurer le dit (`humidité = -1`) : le maître distingue
+  « plus de signal » (boîtier muet) de « sonde muette » (fils, alimentation).
+- Le pot publie l'instantané et la moyenne 30 s : l'affichage suit la réalité,
+  la décision garde son immunité au bruit. Fini les escaliers de 6 points.
+- Catalogue : plus aucune espèce dans le boîtier, et une seule version affichée
+  comme « à jour » l'est vraiment (GitHub comparé à la version installée).
+
 ## 0.1.0 — 2026-12-15
 
 Première version publiable. Elle ne fait pas tout, mais ce qu'elle fait, elle
