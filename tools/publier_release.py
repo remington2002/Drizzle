@@ -142,7 +142,9 @@ def main():
         echec("ESP-IDF introuvable : definit DRIZZLE_IDF (dossier qui contient idf.bat)")
     for _cle, dossier, binaire, _prefixe in CIBLES:
         projet = os.path.join(RACINE, dossier)
-        lancer(["cmd", "/c", "idf.bat", projet, "build"], cwd=ESPACE_IDF)
+        # Chemin complet : cmd ne cherche pas dans le dossier courant sans "."
+        lancer(["cmd", "/c", os.path.join(ESPACE_IDF, "idf.bat"), projet, "build"],
+               cwd=ESPACE_IDF)
         if not os.path.exists(os.path.join(RACINE, dossier, binaire)):
             echec(f"binaire absent : {dossier}/{binaire}")
     dire("5. empreintes et manifeste")
