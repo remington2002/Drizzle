@@ -19,11 +19,16 @@
 static const char *TAG = "maj";
 
 /* Taille maximale de la reponse GitHub qu'on accepte de garder.
-   La reponse complete d'une release pese 10 a 30 Ko d'apres les mesures
-   faites sur api.github.com : 8 Ko suffisent pour le tag et le nom des
-   fichiers, et bornent la memoire qu'un serveur distant peut nous faire
-   consommer. */
-#define REPONSE_MAX  8192
+ *
+ * On ne garde que le DEBUT : le tag est dans les premiers octets du JSON, et
+ * garder la reponse entiere ne servirait a rien. C'etait 8 Ko, et ca a casse
+ * une vraie mise a jour : la release 0.1.1 pesait 10 596 o, la reponse etait
+ * coupee au milieu, l'analyse JSON echouait, et le maitre annoncait
+ * tranquillement « a jour » alors qu'une version plus recente existait.
+ *
+ * Depuis, on n'analyse plus le JSON du tout : le tag est extrait au fil de
+ * l'eau, donc la taille de la reponse n'a plus d'importance. */
+#define REPONSE_MAX  2048
 
 static char s_reponse[REPONSE_MAX];
 static int  s_reponse_len = 0;
@@ -50,54 +55,63 @@ static volatile bool s_forcer = false;
 /* Interrogation de GitHub                                           */
 /* ---------------------------------------------------------------- */
 
+/* Tag trouve au fil de l'eau, sans analyse JSON et sans limite de taille. */
+static char s_tag[24] = {0};
+static bool s_tag_trouve = false;
+
+/* Cherche `"tag_name" : "..."` dans ce qui est arrive jusqu'ici. Appele apres
+   chaque morceau : le motif peut etre coupe entre deux morceaux, d'ou la
+   recherche sur le tampon complet a chaque fois. */
+static void chercher_tag(void)
+{
+    if (s_tag_trouve) {
+        return;
+    }
+    const char *cle = "\"tag_name\"";
+    const char *p = strstr(s_reponse, cle);
+    if (p == NULL) {
+        return;
+    }
+    p = strchr(p, ':');
+    if (p != NULL) {
+        p = strchr(p, '"');
+    }
+    if (p == NULL) {
+        return;
+    }
+    p++;
+    const char *fin = strchr(p, '"');
+    if (fin == NULL) {
+        /* Valeur pas encore complete : on attend le morceau suivant. */
+        return;
+    }
+    size_t n = (size_t)(fin - p);
+    if (n == 0 || n >= sizeof(s_tag)) {
+        return;
+    }
+    memcpy(s_tag, p, n);
+    s_tag[n] = '\0';
+    s_tag_trouve = true;
+}
+
 static esp_err_t sur_donnees(esp_http_client_event_t *ev)
 {
     if (ev->event_id == HTTP_EVENT_ON_DATA) {
         int place = REPONSE_MAX - s_reponse_len - 1;
-        if (ev->data_len > place) {
-            /* Tronque plutot que de deborder. Le tag est toujours au debut du
-               JSON, donc tronquer ne nous prive pas de l'information utile. */
-            ev->data_len = place;
-        }
-        if (ev->data_len > 0) {
-            memcpy(s_reponse + s_reponse_len, ev->data, (size_t)ev->data_len);
-            s_reponse_len += ev->data_len;
+        if (place > 0) {
+            int n = ev->data_len < place ? ev->data_len : place;
+            memcpy(s_reponse + s_reponse_len, ev->data, (size_t)n);
+            s_reponse_len += n;
             s_reponse[s_reponse_len] = '\0';
+            chercher_tag();
         }
+        /* Au-dela, on ignore la suite : ce qui nous interesse est deja la. */
     }
     return ESP_OK;
 }
 
 /* Cherche "tag_name":"v1.2.3" dans la reponse JSON.
    Evite d'embarquer cJSON dans le maitre pour une seule valeur. */
-static bool extraire_tag(const char *json, char *dest, size_t taille)
-{
-    const char *cle = "\"tag_name\"";
-    const char *p = strstr(json, cle);
-    if (p == NULL) {
-        return false;
-    }
-    p = strchr(p, ':');
-    if (p == NULL) {
-        return false;
-    }
-    p = strchr(p, '"');
-    if (p == NULL) {
-        return false;
-    }
-    p++;
-    const char *fin = strchr(p, '"');
-    if (fin == NULL || fin == p) {
-        return false;
-    }
-    size_t n = (size_t)(fin - p);
-    if (n >= taille) {
-        n = taille - 1;
-    }
-    memcpy(dest, p, n);
-    dest[n] = '\0';
-    return true;
-}
 
 static bool verifier_une_fois(const char *depot)
 {
@@ -106,6 +120,8 @@ static bool verifier_une_fois(const char *depot)
 
     s_reponse_len = 0;
     s_reponse[0] = '\0';
+    s_tag[0] = '\0';
+    s_tag_trouve = false;
 
     esp_http_client_config_t cfg = {
         .url = url,
@@ -146,11 +162,15 @@ static bool verifier_une_fois(const char *depot)
         return false;
     }
 
-    char tag[24];
-    if (!extraire_tag(s_reponse, tag, sizeof(tag))) {
-        ESP_LOGW(TAG, "reponse sans tag_name");
+    if (!s_tag_trouve) {
+        /* Un JSON sans tag_name n'est pas une reponse de release : on le dit,
+           au lieu de garder l'ancienne version et de faire croire a un « a
+           jour ». C'est exactement le mensonge qui a cache la 0.1.1. */
+        ESP_LOGW(TAG, "reponse sans tag_name (%d octets lus)", s_reponse_len);
+        journal_noter("verification de mise a jour : reponse illisible");
         return false;
     }
+    const char *tag = s_tag;
 
     maj_comparaison_t c = maj_comparer(ARROSAGE_VERSION, tag);
     snprintf(s_version_distante, sizeof(s_version_distante), "%s", tag);

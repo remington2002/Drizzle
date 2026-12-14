@@ -19,6 +19,16 @@ qu'on ne peut pas aller réparer :
 
 Rien pour l'instant.
 
+## 0.1.2 — 2026-12-15
+
+- **La détection de mise à jour ne dépend plus de la taille de la réponse.**
+  Elle lisait au maximum 8 Ko de la réponse GitHub et l'analysait comme un JSON
+  complet. La release 0.1.1 en pesait 10 596 : la réponse était coupée en plein
+  milieu, l'analyse échouait, et le maître annonçait « à jour » alors qu'une
+  version plus récente existait — sans rien journaliser. Le tag est maintenant
+  extrait au fil de l'eau, et une réponse illisible est écrite au journal.
+  Une mise à jour qu'on ne voit pas est la pire des pannes : elle est silencieuse.
+
 ## 0.1.1 — 2026-12-15
 
 - **Les arrosages s'arrêtent au déclenchement d'une mise à jour.** Le garde-fou
