@@ -19,8 +19,6 @@
 #include "version.h"
 #include "config.h"
 #include "decide.h"
-#include "especes.h"
-#include "catalogue.h"
 #include "horloge.h"
 #include "reglages.h"
 #include "index_especes.h"
@@ -249,59 +247,37 @@ static esp_err_t api_especes(httpd_req_t *req)
        et un tableau local de la meme taille la fait deborder sans message --
        la reponse part alors en timeout silencieux. */
     static char json[6144];
-    static espece_resultat_t res[40];
+    static index_resultat_t res[40];
 
-    /* Le catalogue ne se telecharge QUE maintenant : quand quelqu'un cherche
-       une espece, donc quand il veut ajouter ou changer une plante. Une copie
-       de plus de 24 h est perimee et repart en telechargement.
-
-       La reponse part tout de suite avec ce qu'on a ; le drapeau "maj" dit a
-       la page de redemander dans deux secondes. Bloquer la requete le temps du
-       TLS donnerait une impression de panne, et un navigateur abandonnerait
-       avant la fin. */
-    bool en_maj = false;
-    /* « maj=1 » force le rafraichissement malgre la copie encore fraiche.
-       Sert quand le catalogue vient d'etre mis a jour en amont et qu'on ne
-       veut pas attendre 24 h -- et a tester ce chemin sans effacer la flash. */
+    /* Plus de catalogue dans le boitier : la recherche interroge l'index en
+       ligne, un morceau par lettre. C'est ce qui permet a un catalogue de
+       10 000 especes de tenir dans 216 Ko de RAM -- on ne garde que la lettre
+       demandee, et elle est jetee au suivant. */
     char forc[4] = { 0 };
-    bool forcer = (httpd_query_key_value(query, "maj", forc, sizeof(forc)) == ESP_OK &&
-                   forc[0] == '1');
-    if (forcer || catalogue_perime()) {
-        en_maj = (catalogue_rafraichir() == ESP_OK);
+    if (httpd_query_key_value(query, "maj", forc, sizeof(forc)) == ESP_OK &&
+        forc[0] == '1') {
+        index_invalider();
     }
 
-    uint16_t n = catalogue_chercher(q, res, 40);
+    uint32_t version = 0;
+    uint16_t total = 0;
+    (void)index_info(&version, &total);
 
-    /* Le catalogue embarque repond d'abord : il est en flash, instantane, et
-       couvre les plantes courantes meme sans reseau. L'index en ligne ne sert
-       que s'il ne trouve rien -- c'est ce qui permet d'avoir 10 000 especes
-       sans en garder 10 000 en RAM. */
-    static index_resultat_t res_index[40];
-    size_t n_index = 0;
-    if (n == 0 && q[0] != '\0') {
-        n_index = index_chercher(q, res_index, 40);
-    }
+    size_t n = (q[0] != '\0') ? index_chercher(q, res, 40) : 0;
 
     int p = snprintf(json, sizeof(json),
                      "{\"version\":%u,\"origine\":\"%s\",\"total\":%u,"
-                     "\"maj\":%s,\"hors_ligne\":%s,\"especes\":[",
-                     (unsigned)catalogue_version(), catalogue_origine(),
-                     (unsigned)catalogue_nombre(), en_maj ? "true" : "false",
+                     "\"maj\":false,\"hors_ligne\":%s,\"especes\":[",
+                     (unsigned)version, "en ligne", (unsigned)total,
                      index_hors_ligne() ? "true" : "false");
 
-    for (uint16_t i = 0; i < n && p < (int)sizeof(json) - 200; i++) {
+    for (size_t i = 0; i < n && p < (int)sizeof(json) - 200; i++) {
+        /* Le profil se lit dans la fiche, pas dans l'index : annoncer un
+           profil au hasard serait pire que de n'en annoncer aucun. */
         p += snprintf(json + p, sizeof(json) - p,
-                      "%s{\"id\":%u,\"nom\":\"%s\",\"libelle\":\"%s\",\"profil\":\"%s\"}",
+                      "%s{\"id\":%u,\"nom\":\"%s\",\"libelle\":\"%s\",\"profil\":\"\"}",
                       i == 0 ? "" : ",", (unsigned)res[i].id, res[i].nom,
-                      res[i].libelle, res[i].profil);
-    }
-    /* Resultats venus de l'index : pas de profil connu avant d'avoir
-       telecharge la fiche, et on n'invente pas une valeur. */
-    for (size_t i = 0; i < n_index && p < (int)sizeof(json) - 200; i++) {
-        p += snprintf(json + p, sizeof(json) - p,
-                      "%s{\"id\":%u,\"nom\":\"%s\",\"libelle\":\"%s\",\"profil\":\"%s\"}",
-                      (n == 0 && i == 0) ? "" : ",", (unsigned)res_index[i].id,
-                      res_index[i].nom, res_index[i].libelle, "en-ligne");
+                      res[i].libelle);
     }
     snprintf(json + p, sizeof(json) - p, "]}");
 
@@ -325,55 +301,27 @@ static esp_err_t api_espece_fiche(httpd_req_t *req)
     }
 
     int id = atoi(id_txt);
-    const espece_fiche_t *f = (id < 0 || id > 255) ? NULL : catalogue_fiche_ptr((uint8_t)id);
-    if (f == NULL) {
+
+    /* La fiche est servie TELLE QUE publiee : le boitier ne garde plus aucun
+       catalogue, il ne peut donc pas la reconstruire. Passer le JSON brut
+       evite aussi d'inventer un champ quand le catalogue en gagne un. */
+    static char fiche[2048];
+    esp_err_t err = index_fiche_brute((uint16_t)id, fiche, sizeof fiche);
+    if (err == ESP_ERR_NOT_FOUND) {
         httpd_resp_set_status(req, "404 Not Found");
         return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"espece inconnue\"}");
     }
-
-    /* Construction par cJSON plutot que snprintf : un conseil contenant un
-       guillemet casserait un JSON fabrique a la main, et l'interface
-       afficherait une page vide sans explication. */
-    cJSON *o = cJSON_CreateObject();
-    if (o == NULL) {
-        httpd_resp_set_status(req, "500 Internal Server Error");
-        return httpd_resp_sendstr(req, "{\"ok\":false}");
-    }
-    cJSON_AddNumberToObject(o, "id", f->id);
-    cJSON_AddStringToObject(o, "nom", f->nom ? f->nom : "");
-    cJSON_AddStringToObject(o, "libelle", f->libelle ? f->libelle : "");
-    cJSON_AddStringToObject(o, "profil", f->profil ? f->profil : "");
-    cJSON_AddStringToObject(o, "lumiere", f->lumiere ? f->lumiere : "");
-    cJSON_AddNumberToObject(o, "seuil_arrosage", f->seuil_arrosage);
-    cJSON_AddNumberToObject(o, "seuil_arret", f->seuil_arret);
-    cJSON_AddBoolToObject(o, "craint_sur_arrosage", f->craint_sur_arrosage);
-    cJSON_AddStringToObject(o, "conseil", f->conseil ? f->conseil : "");
-
-    /* Presentation : seulement ce que le catalogue fournit. Une ligne vide
-       vaut mieux absente qu'inventee. */
-    if (f->famille)     cJSON_AddStringToObject(o, "famille", f->famille);
-    if (f->categorie)   cJSON_AddStringToObject(o, "categorie", f->categorie);
-    if (f->rusticite)   cJSON_AddStringToObject(o, "rusticite", f->rusticite);
-    if (f->sol)         cJSON_AddStringToObject(o, "sol", f->sol);
-    if (f->feuillage)   cJSON_AddStringToObject(o, "feuillage", f->feuillage);
-    if (f->floraison)   cJSON_AddStringToObject(o, "floraison", f->floraison);
-    if (f->fleurs)      cJSON_AddStringToObject(o, "fleurs", f->fleurs);
-    if (f->origine)     cJSON_AddStringToObject(o, "origine", f->origine);
-    if (f->description) cJSON_AddStringToObject(o, "description", f->description);
-    if (f->source)      cJSON_AddStringToObject(o, "source", f->source);
-
-    char *txt = cJSON_PrintUnformatted(o);
-    cJSON_Delete(o);
-    if (txt == NULL) {
-        httpd_resp_set_status(req, "500 Internal Server Error");
-        return httpd_resp_sendstr(req, "{\"ok\":false}");
+    if (err != ESP_OK) {
+        /* Hors ligne : le dire clairement. Une carte sans fiche reste
+           utilisable, une carte qui pretend que l'espece n'existe pas ferait
+           croire a une erreur de saisie. */
+        httpd_resp_set_status(req, "503 Service Unavailable");
+        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"hors ligne\"}");
     }
 
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
-    esp_err_t err = httpd_resp_sendstr(req, txt);
-    cJSON_free(txt);
-    return err;
+    return httpd_resp_sendstr(req, fiche);
 }
 
 /* Affecte une espece a un pot. C'est la SEULE action que le client doit faire :
@@ -469,13 +417,9 @@ static esp_err_t api_espece(httpd_req_t *req)
        sur "Ajouter", le catalogue a pu etre retelecharge et renumerote ses
        ids. Un id perime designerait alors une AUTRE plante, avec d'autres
        seuils -- exactement le genre d'erreur qui noie une plante. */
-    if (a_cle) {
-        uint8_t trouve = 0;
-        if (catalogue_trouver(cle, &trouve)) {
-            id = (int)trouve;
-        }
-    }
-    if (id < 0 && a_id) {
+    /* Plus de table locale a interroger : c'est l'id qui vient de la fiche
+       affichee, et le nom ne sert qu'a l'etiquette du pot. */
+    if (a_id) {
         id = atoi(id_txt);
     }
     if (id < 0) {
@@ -485,28 +429,29 @@ static esp_err_t api_espece(httpd_req_t *req)
     const char *nom_espece = NULL;
     const char *libelle = NULL;
     uint16_t a = 0, b = 0;
-    char libelle_index[48] = { 0 };
+    char libelle_index[40] = { 0 };   /* = etiquette du pot : pas de copie tronquee */
     char profil_index[16] = { 0 };
 
-    bool locale = (id >= 0 && id <= 255) &&
-                  catalogue_fiche((uint8_t)id, &nom_espece, &libelle, NULL, NULL,
-                                  &a, &b, NULL, NULL) == ESP_OK;
-    if (!locale) {
-        /* Espece hors catalogue embarque : sa fiche est telechargee
-           maintenant, puis ses seuils sont copies dans le pot comme les
-           autres. Une fois rangee, plus aucun acces reseau n'est necessaire --
-           la plante ne depend pas de GitHub pour survivre. */
-        if (id < 0 || index_fiche((uint16_t)id, &a, &b,
-                                  libelle_index, sizeof libelle_index,
-                                  profil_index, sizeof profil_index) != ESP_OK) {
-            httpd_resp_set_status(req, "404 Not Found");
-            return httpd_resp_sendstr(req,
-                "{\"ok\":false,\"erreur\":\"espece inconnue ou hors ligne\"}");
-        }
-        libelle = libelle_index;
-        nom_espece = (cle[0] != '\0') ? cle : "en-ligne";
-        ESP_LOGI(TAG, "espece %d lue en ligne : %u-%u", id, (unsigned)a, (unsigned)b);
+    /* La fiche est telechargee maintenant, puis ses seuils sont copies dans le
+       pot. Une fois rangee, plus aucun acces reseau n'est necessaire : la
+       plante ne depend pas de GitHub pour survivre. */
+    if (id < 0) {
+        httpd_resp_set_status(req, "400 Bad Request");
+        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"parametres\"}");
     }
+    esp_err_t ferr = index_fiche((uint16_t)id, &a, &b,
+                                 libelle_index, sizeof libelle_index,
+                                 profil_index, sizeof profil_index);
+    if (ferr != ESP_OK) {
+        /* Sans reseau, un seul profil reste possible : celui de secours. Il
+           n'a pas de fiche, il est ecrit ici -- c'est le dos de la main, pas
+           une espece du catalogue. */
+        index_secours(&a, &b, libelle_index, sizeof libelle_index);
+        ESP_LOGW(TAG, "fiche %d indisponible (%s) : profil de secours", id,
+                 esp_err_to_name(ferr));
+    }
+    libelle = libelle_index;
+    nom_espece = (cle[0] != '\0') ? cle : "generique";
 
     if (s_verrou == NULL ||
         xSemaphoreTake(s_verrou, pdMS_TO_TICKS(200)) != pdTRUE) {
@@ -604,6 +549,10 @@ static esp_err_t api_espece(httpd_req_t *req)
  */
 static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
 {
+    uint32_t version_catalogue = 0;
+    uint16_t total_catalogue = 0;
+    bool catalogue_connu = index_info(&version_catalogue, &total_catalogue);
+
     char dispo[32];
     const char *v = maj_version_disponible();
     if (v) {
@@ -626,7 +575,8 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
                      "{\"version\":\"%s\",\"uptime_s\":%lld,"
                      "\"maj\":{\"auto\":%s,\"jours\":%u,\"heure\":%u,"
                      "\"verifie_s\":%lld,\"dispo\":%s},"
-                     "\"catalogue\":{\"version\":%u,\"origine\":\"%s\",\"total\":%u},"
+                     "\"catalogue\":{\"version\":%u,\"origine\":\"%s\",\"total\":%u,"
+                     "\"en_ligne\":%s},"
                      "\"appairage\":{\"restant_s\":%d},"
                      "\"reseau\":{\"ip\":\"%s\",\"ssid\":\"%s\"},"
                      "\"message\":\"%s\"}",
@@ -637,9 +587,10 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
                      (unsigned)reglages_maj_heure(),
                      (long long)maj_derniere_verification_s(),
                      dispo,
-                     (unsigned)catalogue_version(),
-                     catalogue_origine() ? catalogue_origine() : "",
-                     (unsigned)catalogue_nombre(),
+                     (unsigned)version_catalogue,
+                     "en ligne",
+                     (unsigned)total_catalogue,
+                     catalogue_connu ? "true" : "false",
                      appairage_fenetre_ouverte() ? appairage_secondes_restantes() : 0,
                      ip, ssid,
                      message ? message : "");
@@ -745,16 +696,11 @@ static esp_err_t api_reglages(httpd_req_t *req)
                 prov_forcer_portail();
                 message = "le portail Wi-Fi s'ouvrira au prochain demarrage";
             } else if (strcmp(valeur, "catalogue") == 0) {
-                /* Asynchrone : le telechargement tourne dans sa propre tache.
-                   On dit ce qui a ete lance, pas ce qui va reussir. */
-                esp_err_t err = catalogue_rafraichir();
-                if (err == ESP_OK) {
-                    message = "telechargement du catalogue lance";
-                } else if (err == ESP_ERR_INVALID_STATE) {
-                    message = "deja tente il y a moins d'une minute";
-                } else {
-                    message = "telechargement impossible";
-                }
+                /* Plus rien a telecharger d'avance : l'index est lu a la
+                   demande. On jette le cache pour forcer la relecture de la
+                   version et du nombre d'especes. */
+                index_invalider();
+                message = "cache du catalogue vide : il sera relu a la prochaine recherche";
             } else {
                 httpd_resp_set_status(req, "400 Bad Request");
                 return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"action\"}");

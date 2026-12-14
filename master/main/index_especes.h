@@ -49,5 +49,29 @@ esp_err_t index_fiche(uint16_t id, uint16_t *seuil_arrosage, uint16_t *seuil_arr
                       char *libelle, size_t taille_libelle,
                       char *profil, size_t taille_profil);
 
+/**
+ * Fiche brute d'une espece, telle qu'elle est publiee : l'interface recoit le
+ * JSON du catalogue sans qu'on le reecrive, donc aucun champ ne se perd en
+ * route.
+ */
+esp_err_t index_fiche_brute(uint16_t id, char *dest, size_t taille);
+
+/**
+ * Version et nombre d'especes du catalogue en ligne, lues dans un fichier de
+ * quelques dizaines d'octets et gardees une heure en memoire. Rend false hors
+ * ligne : l'appelant affiche alors ce qu'il sait, pas un chiffre invente.
+ */
+bool index_info(uint32_t *version, uint16_t *total);
+
 /** Vrai si le dernier appel reseau a echoue (pour le dire a l'utilisateur). */
 bool index_hors_ligne(void);
+
+/** Oublie tout ce qui est en cache (morceaux et info). */
+void index_invalider(void);
+
+/**
+ * Profil de secours, quand il n'y a ni reseau ni espece choisie : de quoi
+ * configurer un pot sans jamais laisser l'utilisateur devant une liste vide.
+ */
+void index_secours(uint16_t *seuil_arrosage, uint16_t *seuil_arret,
+                   char *libelle, size_t taille_libelle);

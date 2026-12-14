@@ -117,6 +117,14 @@ def main() -> int:
         if plus_gros is None or taille > plus_gros[1]:
             plus_gros = (lettre, taille)
 
+    # Un fichier d'information minuscule : le maitre n'a pas besoin de
+    # telecharger l'index pour afficher « v4 · 41 especes ».
+    info = {"version": doc.get("version", 0), "total": len(especes)}
+    with io.open(os.path.join(args.sortie, "info.json"), "w",
+                 encoding="utf-8", newline="\n") as f:
+        json.dump(info, f, ensure_ascii=False)
+        f.write("\n")
+
     print(f"{len(especes)} especes")
     print(f"index : {len(shards)} shard(s), {total_index} octets au total")
     if plus_gros:

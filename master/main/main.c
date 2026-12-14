@@ -9,7 +9,7 @@
 #include "prov.h"
 #include "bouton.h"
 #include "horloge.h"
-#include "catalogue.h"
+#include "index_especes.h"
 #include "secrets.h"
 #include "appairage.h"
 #include "led.h"
@@ -158,13 +158,11 @@ void app_main(void)
         ESP_LOGI(TAG, "reseau joignable, IP %s", wifi_sta_ip());
         /* Apres le Wi-Fi, jamais avant : NTP sans reseau ne sert a rien. */
         horloge_demarrer();
-        /* Le catalogue se charge en tache : le demarrage n'attend pas GitHub,
-           et le repli flash fonctionne deja hors ligne. */
-        catalogue_demarrer();
-        /* Combien coute le catalogue ? On le mesure au lieu de le supposer :
-           l'empreinte flash est visible dans le binaire, l'empreinte RAM ne
-           l'est pas, et c'est elle qui compte sur une puce a 512 Ko. */
-        ESP_LOGI(TAG, "RAM libre apres catalogue : %u o (minimum atteint : %u o)",
+        /* Rien a charger : le catalogue vit en ligne, seule la lettre cherchee
+           est telechargee. A 40 especes comme a 10 000, l'empreinte est la
+           meme -- c'est tout l'interet. */
+        index_demarrer();
+        ESP_LOGI(TAG, "RAM libre : %u o (minimum atteint : %u o)",
                  (unsigned)esp_get_free_heap_size(),
                  (unsigned)esp_get_minimum_free_heap_size());
     } else {
