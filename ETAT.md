@@ -16,7 +16,8 @@ seuils et décide quand arroser.
 | Le maître démarre, ouvre son portail, se connecte à la box | **marche** | page web répond sur son IP |
 | Interface : Mes pots, Journal, Réglages | **marche** | trois vues, bascule testée |
 | Mesure d'humidité sur le pot, publiée au maître | **marche** | 100 %, âge 0 s |
-| Catalogue d'espèces : recherche + ajout | **marche** | 40 espèces, fiche correcte |
+| Catalogue d'espèces : recherche + ajout | **marche** | index en ligne par lettre, fiche téléchargée au choix |
+| Aucun catalogue dans le boîtier | **marche** | table compilée supprimée : −32 Ko de binaire, +75 Ko de RAM libre |
 | Un pot garde son espèce et ses seuils après coupure | **marche** | redémarrage du maître → Aloe vera, `arrosage <10 %, arrêt >30 %` |
 | Le pot retrouve le maître après un redémarrage de celui-ci | **marche** | republie dans les 8 s |
 | Appairage d'un pot (mot de passe MQTT) | **marche** | gestes 3 s + 3 s, pot accepté par le broker |
@@ -51,6 +52,9 @@ testable pour de vrai.
   règleraient les deux.
 - OTA : la vérification existe, l'installation signée n'est pas écrite.
 - Les nœuds ne dorment pas encore (publication toutes les 2 s).
+- Chercher une espèce demande Internet : le catalogue n'est plus embarqué
+  (décision Rémy : « en local on ne garde que les espèces définies pour chaque
+  pot »). Un pot déjà configuré garde ses seuils et arrose sans réseau.
 - **Changer le Wi-Fi du maître orpheline les pots** : ils gardent l'ancien
   réseau en mémoire et n'ont aucun moyen de l'apprendre. Correctif prévu : le
   maître annonce les nouveaux identifiants par MQTT avant de basculer, chaque

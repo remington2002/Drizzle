@@ -396,8 +396,10 @@ async function chercher(texte) {
     /* Les libelles viennent du catalogue JSON (fichier modifiable) : tout
        passe par echapper() avant innerHTML. Aucun contenu brut n'est injecte. */
     zone.innerHTML = resultats.map(e =>
+      /* Le profil n'est connu qu'apres telechargement de la fiche : sur un
+         resultat d'index, on n'affiche pas « eau » tout seul. */
       '<div class="res"><div><b>' + echapper(e.libelle) + '</b>' +
-      '<span class="prof">eau ' + echapper(e.profil) + '</span></div>' +
+      (e.profil ? '<span class="prof">eau ' + echapper(e.profil) + '</span>' : '') + '</div>' +
       '<button class="btn aj" data-id="' + Number(e.id) +
         '" data-cle="' + echapper(e.nom) + '">Ajouter</button></div>'
     ).join('') +
