@@ -241,16 +241,22 @@ void app_main(void)
             uint8_t pct_lisse = sensor_brut_vers_pct(lisse);
             ESP_LOGI(TAG, "brut=%4u (%3u%%)  moy30s=%4u (%3u%%)", brut, pct, lisse, pct_lisse);
 
-            /* On publie la valeur lissee : envoyer le brut ferait clignoter
-               l'humidite dans l'interface au rythme du bruit de la sonde. */
-            mqtt_noeud_publier(pct_lisse, lisse, false);
+            /* On publie les deux valeurs, et chacune a son usage :
+               - l'instantane fait vivre l'affichage (une vraie variation se
+                 voit tout de suite) ;
+               - la moyenne sur 30 s porte la decision, pour qu'un pic de bruit
+                 ne declenche pas une pompe.
+               Ne publier que la moyenne transformait chaque changement reel en
+               escalier de 15 marches : une remontee de 0 a 98 % s'affichait
+               par bonds de 6 points toutes les deux secondes. */
+            mqtt_noeud_publier(pct, brut, pct_lisse, lisse, false);
         } else {
             ESP_LOGE(TAG, "mesure impossible : %s", esp_err_to_name(err));
             /* Se taire ferait passer un fil debranche pour un boitier eteint :
                le maitre afficherait « plus de signal » et l'utilisateur
                chercherait le Wi-Fi. On publie donc une mesure a -1, qui veut
                dire « je suis la, ma sonde ne repond pas ». */
-            mqtt_noeud_publier(-1, 0, false);
+            mqtt_noeud_publier(-1, 0, -1, 0, false);
         }
         vTaskDelay(pdMS_TO_TICKS(2000));
     }

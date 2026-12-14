@@ -44,4 +44,8 @@ esp_err_t http_demarrer(void);
  *
  * Cree le pot s'il est inconnu. Le nom sert de cle.
  */
-esp_err_t etat_maj(const char *nom, int humidite, int brut, bool arrosage);
+/* humidite = instantane (affichage) ; humidite_lissee = moyenne 30 s (decision).
+   Les deux sont necessaires : l'une fait vivre l'ecran, l'autre evite qu'un pic
+   de bruit declenche une pompe. */
+esp_err_t etat_maj(const char *nom, int humidite, int brut,
+                   int humidite_lissee, int brut_lisse, bool arrosage);

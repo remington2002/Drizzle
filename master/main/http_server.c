@@ -39,8 +39,10 @@ static const char *TAG = "http";
 /* Etat d'un pot, tel qu'il est affiche dans l'interface. */
 typedef struct {
     char nom[40];
-    int  humidite;          /* % ou -1 si inconnu */
-    int  brut;              /* valeur ADC brute */
+    int  humidite;          /* % instantane ou -1 si inconnu (affichage) */
+    int  humidite_lissee;   /* moyenne 30 s : c'est elle qui DECIDE l'arrosage */
+    int  brut;              /* valeur ADC brute, instantanee */
+    int  brut_lisse;
     int64_t vu_ms;          /* date de la derniere mesure (monotone) */
     int64_t vu_epoch_ms;    /* idem, heure absolue ; 0 si non synchronisee */
     int64_t premiere_vue_ms;/* premier contact depuis le demarrage du maitre */
@@ -77,6 +79,8 @@ static pot_t *trouver_ou_creer(const char *nom)
     memset(p, 0, sizeof(*p));
     strncpy(p->nom, nom, sizeof(p->nom) - 1);
     p->humidite = -1;
+    p->humidite_lissee = -1;
+    p->brut_lisse = 0;
     /* La configuration a-t-elle ete enregistree lors d'une session
        precedente ? Un pot deja configure doit retrouver sa plante apres une
        coupure de courant : sans ca, la maison n'arroserait plus jusqu'a ce
@@ -89,7 +93,8 @@ static pot_t *trouver_ou_creer(const char *nom)
     return p;
 }
 
-esp_err_t etat_maj(const char *nom, int humidite, int brut, bool arrosage)
+esp_err_t etat_maj(const char *nom, int humidite, int brut,
+                   int humidite_lissee, int brut_lisse, bool arrosage)
 {
     if (nom == NULL || s_verrou == NULL) {
         return ESP_ERR_INVALID_STATE;
@@ -122,6 +127,11 @@ esp_err_t etat_maj(const char *nom, int humidite, int brut, bool arrosage)
 
     p->humidite = humidite;
     p->brut = brut;
+    /* Une charge utile ancienne (ou un pot qui ne sait pas encore publier la
+       moyenne) ne doit pas laisser une valeur perimee : on retombe sur
+       l'instantane. */
+    p->humidite_lissee = (humidite_lissee >= 0) ? humidite_lissee : humidite;
+    p->brut_lisse = (brut_lisse > 0) ? brut_lisse : brut;
     p->arrosage = arrosage;
     p->vu_ms = esp_timer_get_time() / 1000;
     /* Date absolue de la mesure, pour l'affichage humain. Vaut 0 tant que
@@ -136,8 +146,10 @@ esp_err_t etat_maj(const char *nom, int humidite, int brut, bool arrosage)
     if (p->configure && humidite >= 0) {
         /* Les seuils viennent du pot, pas du catalogue : une purge ou une mise
            a jour du catalogue ne peut donc pas changer l'arrosage d'une plante
-           deja installee. */
-        p->action = decide_action(&p->cfg, (uint8_t)humidite, false);
+           deja installee.
+           On decide sur la moyenne : un pic de bruit de quelques comptes ne
+           doit pas ouvrir une pompe. */
+        p->action = decide_action(&p->cfg, (uint8_t)p->humidite_lissee, false);
     }
 
     xSemaphoreGive(s_verrou);
@@ -198,10 +210,12 @@ static esp_err_t api_etat(httpd_req_t *req)
         int64_t en_ligne_s = (maintenant - copie[i].premiere_vue_ms) / 1000;
         p += snprintf(json + p, sizeof(json) - p,
                       "{\"nom\":\"%s\",\"humidite\":%d,\"brut\":%d,"
-                      "\"arrosage\":%s,\"muet\":%s,\"sonde_hs\":%s,\"espece_id\":%d,"
+                      "\"humidite_lissee\":%d,\"arrosage\":%s,\"muet\":%s,"
+                      "\"sonde_hs\":%s,\"espece_id\":%d,"
                       "\"espece_nom\":\"%s\",\"action\":\"%s\","
                       "\"age_s\":%lld,\"epoch_ms\":%lld,\"en_ligne_s\":%lld}",
                       copie[i].nom, copie[i].humidite, copie[i].brut,
+                      copie[i].humidite_lissee,
                       copie[i].arrosage ? "true" : "false",
                       muet ? "true" : "false",
                       copie[i].sonde_hs ? "true" : "false",
@@ -504,8 +518,9 @@ static esp_err_t api_espece(httpd_req_t *req)
     p_pot->configure = true;
     /* Recalcul immediat : sans ca, l'interface afficherait l'ancienne decision
        jusqu'a la mesure suivante, et l'utilisateur croirait que rien n'a pris. */
-    p_pot->action = (p_pot->humidite >= 0)
-                    ? decide_action(&p_pot->cfg, (uint8_t)p_pot->humidite, false)
+    /* La decision se prend sur la moyenne, pas sur l'instantane. */
+    p_pot->action = (p_pot->humidite_lissee >= 0)
+                    ? decide_action(&p_pot->cfg, (uint8_t)p_pot->humidite_lissee, false)
                     : ACTION_RIEN;
     char nom_pour_nvs[sizeof(p_pot->nom)];
     memcpy(nom_pour_nvs, p_pot->nom, sizeof(nom_pour_nvs));

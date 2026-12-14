@@ -49,7 +49,8 @@ esp_err_t mqtt_noeud_demarrer(const char *hote);
  * @param brut     valeur ADC brute
  * @param arrosage vrai si la pompe tourne
  */
-void mqtt_noeud_publier(int humidite, int brut, bool arrosage);
+void mqtt_noeud_publier(int humidite, int brut, int humidite_lissee, int brut_lisse,
+                        bool arrosage);
 
 /** Vrai si la connexion au maitre est etablie. */
 bool mqtt_noeud_connecte(void);

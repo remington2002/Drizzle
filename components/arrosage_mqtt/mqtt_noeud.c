@@ -98,7 +98,8 @@ esp_err_t mqtt_noeud_demarrer(const char *hote)
     return err;
 }
 
-void mqtt_noeud_publier(int humidite, int brut, bool arrosage)
+void mqtt_noeud_publier(int humidite, int brut, int humidite_lissee, int brut_lisse,
+                        bool arrosage)
 {
     if (!s_connecte || s_client == NULL) {
         return;
@@ -113,10 +114,12 @@ void mqtt_noeud_publier(int humidite, int brut, bool arrosage)
     }
     s_derniere_pub_ms = maintenant;
 
-    char charge[96];
+    char charge[128];
     int n = snprintf(charge, sizeof(charge),
-                     "{\"humidite\":%d,\"brut\":%d,\"arrosage\":%s}",
-                     humidite, brut, arrosage ? "true" : "false");
+                     "{\"humidite\":%d,\"brut\":%d,\"humidite_lissee\":%d,"
+                     "\"brut_lisse\":%d,\"arrosage\":%s}",
+                     humidite, brut, humidite_lissee, brut_lisse,
+                     arrosage ? "true" : "false");
     if (n <= 0 || n >= (int)sizeof(charge)) {
         return;
     }

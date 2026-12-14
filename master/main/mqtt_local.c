@@ -71,12 +71,17 @@ static void traiter_mesure(const char *topic, int topic_len,
 
     cJSON *h = cJSON_GetObjectItem(racine, "humidite");
     cJSON *b = cJSON_GetObjectItem(racine, "brut");
+    cJSON *hl = cJSON_GetObjectItem(racine, "humidite_lissee");
+    cJSON *bl = cJSON_GetObjectItem(racine, "brut_lisse");
     cJSON *a = cJSON_GetObjectItem(racine, "arrosage");
 
     if (cJSON_IsNumber(h) && cJSON_IsNumber(b)) {
         bool arrosage = cJSON_IsTrue(a);
-        etat_maj(nom, h->valueint, b->valueint, arrosage);
-        ESP_LOGI(TAG, "%s : %d %% (brut %d)%s", nom, h->valueint, b->valueint,
+        etat_maj(nom, h->valueint, b->valueint,
+                 cJSON_IsNumber(hl) ? hl->valueint : -1,
+                 cJSON_IsNumber(bl) ? bl->valueint : 0, arrosage);
+        ESP_LOGI(TAG, "%s : %d %% (moyenne %d %%, brut %d)%s", nom, h->valueint,
+                 cJSON_IsNumber(hl) ? hl->valueint : -1, b->valueint,
                  arrosage ? " -- arrose" : "");
     } else {
         ESP_LOGW(TAG, "mesure de '%s' incomplete : %s", nom, corps);
