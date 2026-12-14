@@ -405,14 +405,9 @@ function carte(p) {
    choisie, le pot ne decide rien : mieux vaut ne pas arroser que noyer. */
 function selecteurEspece(p) {
   const courant = (p.espece_id === undefined || p.espece_id < 0) ? '' : String(p.espece_id);
-  /* Le nom de la plante vient du pot, pas du catalogue : apres une purge du
-     catalogue (24 h), la fiche n'est plus disponible et le pot n'afficherait
-     plus quelle plante il porte. */
-  const libelle = courant === ''
-    ? "Choisir l'espèce de la plante"
-    : (p.espece_nom && p.espece_nom.length
-        ? "Changer d'espèce (" + echapper(p.espece_nom) + ")"
-        : "Changer d'espèce");
+  /* Le nom de la plante est deja affiche dans la carte ("Plante") : le
+     repeter dans le bouton alourdit la ligne pour rien. */
+  const libelle = courant === '' ? "Choisir l'espèce de la plante" : "Changer d'espèce";
 
   /* Fiche de l'espece choisie : seuils, besoin en eau, lumiere, et le conseil
      qui explique ce qui tue reellement cette plante. */
