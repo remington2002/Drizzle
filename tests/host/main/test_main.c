@@ -4,22 +4,13 @@
 int unity_tests_run = 0;
 int unity_tests_failed = 0;
 
-/* Tests definis dans test_decide.c : decision d'arrosage et catalogue d'especes. */
+/* Tests definis dans test_decide.c : decision d'arrosage. */
 void test_decide_arrose_sous_le_seuil(void);
 void test_decide_arrose_exactement_au_seuil(void);
 void test_decide_n_arrose_pas_dans_l_hysteresis(void);
 void test_decide_n_arrose_pas_sol_trempe(void);
 void test_decide_maj_prioritaire_sur_arrosage(void);
 void test_decide_maj_ne_declenche_pas_d_arrosage(void);
-void test_especes_couvre_les_requises(void);
-void test_especes_seuils_coherents(void);
-void test_especes_ids_contigus_et_uniques(void);
-void test_especes_id_hors_catalogue_refuse(void);
-void test_especes_plantes_gourmandes_arrosent_plus_tot(void);
-void test_especes_qui_craignent_l_eau_ont_une_marge(void);
-void test_especes_id_stable_entre_appels(void);
-void test_especes_refuse_nom_inconnu(void);
-void test_especes_profils_et_lumieres_ont_un_nom(void);
 #include "config.h"
 #include "auth.h"
 #include "sensor.h"
@@ -27,7 +18,6 @@ void test_especes_profils_et_lumieres_ont_un_nom(void);
 #include "master.h"
 #include "maj.h"
 #include "decide.h"
-#include "especes.h"
 #include "esp_adc/adc_oneshot.h"
 #include "driver/gpio.h"
 
@@ -724,16 +714,6 @@ static int run_all(void)
     RUN_TEST(test_decide_n_arrose_pas_sol_trempe);
     RUN_TEST(test_decide_maj_prioritaire_sur_arrosage);
     RUN_TEST(test_decide_maj_ne_declenche_pas_d_arrosage);
-
-    RUN_TEST(test_especes_couvre_les_requises);
-    RUN_TEST(test_especes_seuils_coherents);
-    RUN_TEST(test_especes_ids_contigus_et_uniques);
-    RUN_TEST(test_especes_id_hors_catalogue_refuse);
-    RUN_TEST(test_especes_plantes_gourmandes_arrosent_plus_tot);
-    RUN_TEST(test_especes_qui_craignent_l_eau_ont_une_marge);
-    RUN_TEST(test_especes_id_stable_entre_appels);
-    RUN_TEST(test_especes_refuse_nom_inconnu);
-    RUN_TEST(test_especes_profils_et_lumieres_ont_un_nom);
 
     UNITY_END();
 }

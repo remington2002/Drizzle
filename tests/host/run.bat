@@ -25,7 +25,6 @@ set SRC=%SRC% %P%/../../components/arrosage_sensor/sensor.c
 set SRC=%SRC% %P%/../../components/arrosage_prov/prov_validation.c
 set SRC=%SRC% %P%/../../master/main/maj_version.c
 set SRC=%SRC% %P%/../../master/main/decide.c
-set SRC=%SRC% %P%/../../master/main/especes.c
 set SRC=%SRC% %P%/../../master/main/jeton.c
 
 set OUT=%P%/build_msvc

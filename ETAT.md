@@ -80,5 +80,6 @@ testable pour de vrai.
   carte)
 - Pot : COM3, réseau `Drizzle-A1B2C3`
 - Découverte du maître : UDP 53317 (`docs/decouverte.md`)
-- Tests sans matériel : `tests/host/run.bat` (64 tests)
+- Tests sans matériel : `tests/host/run.bat` (55 tests) + `python tools/verifier_catalogue.py`
+  (les contrôles du catalogue ont suivi la donnée : elle vit dans le JSON, plus dans une table C)
 - Dépôt public : `github.com/remington2002/Drizzle`
