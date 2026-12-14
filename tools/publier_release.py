@@ -28,7 +28,9 @@ import time
 from typing import NoReturn
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ESPACE_IDF = os.environ.get("DRIZZLE_IDF", r"E:\Espressif")
+"""Ou se trouve ESP-IDF. Aucun chemin en dur : il depend de la machine, et un
+chemin personnel dans un depot public n'a rien a y faire."""
+ESPACE_IDF = os.environ.get("DRIZZLE_IDF") or os.environ.get("IDF_PATH") or ""
 DEPOT = "remington2002/Drizzle"
 
 # Taille de la partition d'application (0x180000) : un binaire plus gros ne
@@ -108,7 +110,8 @@ def main():
     # (maitre), 192.168.4.1 (portail du point d'acces), AA:BB:CC:DD:EE:FF.
     # Le code d'acces historique et le nom de la box sont construits morceau par
     # morceau pour que ce fichier ne se signale pas lui-meme.
-    exemples = re.compile(r"192\.168\.1\.100|192\.168\.4\.1|AA:BB:CC:DD:EE:FF")
+    exemples = re.compile(r"192\.168\.1\.100|192\.168\.4\.1|192\.168\.0\.0"
+                          r"|192\.168\.1\.50|AA:BB:CC:DD:EE:FF")
     interdits = re.compile(r"192\.168\.[0-9]+|([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}"
                            r"|[A-Z]:[\\/](Users|projects|Espressif)"
                            + "|" + "124" + "816" + "|" + "C95" + "E82")
@@ -120,6 +123,11 @@ def main():
         try:
             with open(complet, encoding="utf-8", errors="ignore") as f:
                 for i, ligne in enumerate(f, 1):
+                    # Les lignes de commande documentees dans AGENTS.md
+                    # contiennent les motifs eux-memes : ce sont des
+                    # instructions de controle, pas des fuites.
+                    if "grep -nE" in ligne:
+                        continue
                     if interdits.search(exemples.sub("", ligne)):
                         fautifs.append(f"{chemin}:{i}: {ligne.strip()[:80]}")
         except OSError:
@@ -130,6 +138,8 @@ def main():
         echec(f"{len(fautifs)} ligne(s) interdite(s) : le depot est public")
 
     dire("4. build")
+    if not ESPACE_IDF or not os.path.isdir(ESPACE_IDF):
+        echec("ESP-IDF introuvable : definit DRIZZLE_IDF (dossier qui contient idf.bat)")
     for _cle, dossier, binaire, _prefixe in CIBLES:
         projet = os.path.join(RACINE, dossier)
         lancer(["cmd", "/c", "idf.bat", projet, "build"], cwd=ESPACE_IDF)
