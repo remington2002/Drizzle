@@ -70,9 +70,17 @@ static void tache_appairage(void *arg)
 {
     (void)arg;
     for (;;) {
-        if (bouton_attendre_long(APPAIRAGE_APPUI_MS, 0)) {
+        /* Attente BORNEE a 2 s, puis on repasse verifier la fenetre.
+         *
+         * L'expiration est paresseuse : elle n'a lieu que si quelqu'un appelle
+         * appairage_fenetre_ouverte(). Sans ce reveil periodique, la fenetre
+         * restait ouverte -- et la LED bleue allumee -- jusqu'a la prochaine
+         * requete HTTP, c'est-a-dire peut-etre jamais. Une autorisation qui
+         * n'expire pas sans temoin est exactement ce qu'il faut eviter. */
+        if (bouton_attendre_long(APPAIRAGE_APPUI_MS, 2000)) {
             appairage_ouvrir_fenetre();
         }
+        (void)appairage_fenetre_ouverte();
     }
 }
 
