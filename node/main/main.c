@@ -246,6 +246,11 @@ void app_main(void)
             mqtt_noeud_publier(pct_lisse, lisse, false);
         } else {
             ESP_LOGE(TAG, "mesure impossible : %s", esp_err_to_name(err));
+            /* Se taire ferait passer un fil debranche pour un boitier eteint :
+               le maitre afficherait « plus de signal » et l'utilisateur
+               chercherait le Wi-Fi. On publie donc une mesure a -1, qui veut
+               dire « je suis la, ma sonde ne repond pas ». */
+            mqtt_noeud_publier(-1, 0, false);
         }
         vTaskDelay(pdMS_TO_TICKS(2000));
     }

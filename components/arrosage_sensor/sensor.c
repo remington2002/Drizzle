@@ -158,7 +158,11 @@ esp_err_t sensor_lire_brut(uint16_t *brut)
 
     uint16_t mini = ech[0];
     uint16_t maxi = ech[SENSOR_ECHANTILLONS - 1];
-    if (maxi <= SENSOR_SEUIL_BAS || mini >= SENSOR_SEUIL_HAUT) {
+    /* Seul le rail haut est une panne. En bas, sonde seche et fil coupe sont
+       indistinguables : mieux vaut publier « 0 %, le sol est sec » que refuser
+       la mesure -- un refus prive le systeme de l'information dont il a le plus
+       besoin. */
+    if (mini >= SENSOR_SEUIL_HAUT) {
         ESP_LOGW(TAG, "sonde absente ou saturee (min=%u max=%u)", mini, maxi);
         return ESP_ERR_INVALID_RESPONSE;
     }

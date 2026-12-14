@@ -603,6 +603,10 @@ function carte(p) {
   } else {
     cls = 'err'; txt = 'hors ligne';
   }
+  /* Sonde muette : le pot repond, c'est le capteur qui ne donne rien. Sans
+     cette distinction, un fil debranche et un boitier eteint s'affichent
+     pareil -- et on cherche la panne au mauvais endroit. */
+  if (!p.muet && p.sonde_hs) { cls = 'err'; txt = 'sonde muette'; }
 
   const h = p.humidite >= 0 ? p.humidite : 0;
   /* p.nom vient d'un message MQTT, donc d'une source non fiable : un pot
@@ -613,7 +617,9 @@ function carte(p) {
   return '<div class="card">' +
     '<div class="hd"><div class="ic">🪴</div>' +
       '<div><h3>' + nom + '</h3>' +
-      '<div class="sp">' + (p.muet ? 'plus de signal' : 'mesure à jour') + '</div></div>' +
+      '<div class="sp">' + (p.muet ? 'plus de signal'
+                            : (p.sonde_hs ? 'la sonde ne renvoie plus rien — vérifie ses fils'
+                                          : 'mesure à jour')) + '</div></div>' +
       '<span class="st ' + cls + '">' + txt + '</span>' +
     '</div>' +
     '<div class="row"><span>Plante</span><b>' +

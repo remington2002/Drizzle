@@ -31,8 +31,19 @@
    prendrait a tort pour un sol sec. */
 #define SENSOR_STABILISATION_MS  50
 
-/* Valeurs brutes considerees comme une panne, pas comme une mesure. */
-#define SENSOR_SEUIL_BAS        800    /* en dessous : court-circuit ou sonde morte */
+/* Valeurs brutes considerees comme une panne, pas comme une mesure.
+ *
+ * Un plancher fixe a 800 a longtemps rejete les sols secs : avec la sonde
+ * Octopus EF04027, calibree cal_sec = 0 (le sec est en bas), une sonde dans
+ * l'air rend 0-10 et le firmware criait « sonde absente » alors que c'etait la
+ * mesure la plus juste du moment. Le plancher supposait une sonde dont le sec
+ * est en haut.
+ *
+ * Seul le rail haut signale une panne : c'est la seule chose qu'une entree qui
+ * flotte fait de facon fiable. En bas, une sonde seche et un fil coupe donnent
+ * la meme tension -- les distinguer demanderait un capteur qui n'existe pas
+ * ici. On prefere donc une mesure a 0 % (vrai : le sol est sec) a une fausse
+ * panne qui empeche d'arroser. */
 #define SENSOR_SEUIL_HAUT      4050    /* au dessus : sonde debranchee ou saturee */
 
 typedef struct {

@@ -45,6 +45,7 @@ typedef struct {
     int64_t vu_epoch_ms;    /* idem, heure absolue ; 0 si non synchronisee */
     int64_t premiere_vue_ms;/* premier contact depuis le demarrage du maitre */
     bool arrosage;
+    bool sonde_hs;          /* la sonde ne repond plus (fils, alimentation) */
     bool configure;         /* une espece a ete choisie pour ce pot */
     pot_config_t cfg;       /* seuils COPIES ici a la configuration */
     char etiquette[40];     /* nom lisible de l'espece, garde avec les seuils */
@@ -108,6 +109,16 @@ esp_err_t etat_maj(const char *nom, int humidite, int brut, bool arrosage)
         journal_noter("%s ne repondait plus depuis %d min",
                       p->nom, (int)((esp_timer_get_time() / 1000 - p->vu_ms) / 60000));
     }
+
+    /* humidite < 0 = le pot parle mais sa sonde est muette. On journalise la
+       bascule une seule fois : un fil debranche publierait sinon une ligne
+       toutes les deux secondes. */
+    bool hs = (humidite < 0);
+    if (hs != p->sonde_hs) {
+        journal_noter("%s : %s", p->nom,
+                      hs ? "sonde muette (fils ?)" : "sonde revenue");
+    }
+    p->sonde_hs = hs;
 
     p->humidite = humidite;
     p->brut = brut;
@@ -187,12 +198,13 @@ static esp_err_t api_etat(httpd_req_t *req)
         int64_t en_ligne_s = (maintenant - copie[i].premiere_vue_ms) / 1000;
         p += snprintf(json + p, sizeof(json) - p,
                       "{\"nom\":\"%s\",\"humidite\":%d,\"brut\":%d,"
-                      "\"arrosage\":%s,\"muet\":%s,\"espece_id\":%d,"
+                      "\"arrosage\":%s,\"muet\":%s,\"sonde_hs\":%s,\"espece_id\":%d,"
                       "\"espece_nom\":\"%s\",\"action\":\"%s\","
                       "\"age_s\":%lld,\"epoch_ms\":%lld,\"en_ligne_s\":%lld}",
                       copie[i].nom, copie[i].humidite, copie[i].brut,
                       copie[i].arrosage ? "true" : "false",
                       muet ? "true" : "false",
+                      copie[i].sonde_hs ? "true" : "false",
                       copie[i].configure ? (int)copie[i].cfg.espece_id : -1,
                       copie[i].etiquette,
                       act,
