@@ -406,8 +406,17 @@ function barreHumidite(p, h) {
   else if (p.humidite > max) {
     if (f.craint_sur_arrosage) { etat = 'trempe'; mot = 'trop humide'; }
   }
+  /* La barre est peinte par ZONES, pas comme une jauge qui se remplit : la
+     plage acceptable est verte (entre les deux seuils), le reste rouge. On lit
+     donc d'un coup d'oeil ou l'on doit etre, et la pastille dit ou l'on est.
+     Une plante qui ne craint pas l'exces d'eau reste verte au-dessus du seuil
+     d'arret : etre mouillee apres un arrosage n'est pas un defaut. */
+  const zones = f.craint_sur_arrosage
+    ? 'linear-gradient(90deg,#c0392b 0 ' + min + '%,#2f7d4f ' + min + '%,#2f7d4f ' +
+      max + '%,#c0392b ' + max + '%)'
+    : 'linear-gradient(90deg,#c0392b 0 ' + min + '%,#2f7d4f ' + min + '%)';
   return '<div class="bar ' + etat + '">' +
-      '<div class="fill" style="width:' + h + '%"></div>' +
+      '<div class="fill" style="width:100%;background:' + zones + '"></div>' +
       '<span class="rep" style="left:' + min + '%" title="seuil d\'arrosage"></span>' +
       '<span class="rep" style="left:' + max + '%" title="seuil d\'arret"></span>' +
       '<span class="now" style="left:' + h + '%"></span>' +
