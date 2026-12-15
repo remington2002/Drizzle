@@ -306,6 +306,22 @@
       </div>
 
       <div class="regl">
+        <h3>🔑 Code d'administration</h3>
+        <!-- Il protege les ECRITURES, pas la lecture : voir l'humidite d'un pot
+             n'apprend rien, changer son firmware si. -->
+        <p class="aide">Il protège les actions : installer une mise à jour,
+          changer une espèce, modifier les réglages. Consulter l'humidité reste
+          libre. Il n'est affiché que pendant les deux minutes qui suivent un
+          appui long sur le bouton du boîtier — c'est ce geste qui prouve que tu
+          es devant, pas le réseau.</p>
+        <div class="ligne">
+          <span class="aide" id="admin-etat">pas encore enregistré ici</span>
+          <button class="btn" onclick="afficherCode()">Afficher le code</button>
+        </div>
+        <div class="valeur" id="admin-code" style="font-family:monospace;word-break:break-all"></div>
+      </div>
+
+      <div class="regl">
         <h3>📶 Réseau</h3>
         <!-- Dire la verite plutot qu'un espoir : un pot n'a aucun moyen
              d'apprendre le nouveau reseau tout seul, il faut le reprendre. -->

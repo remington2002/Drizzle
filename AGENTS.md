@@ -84,6 +84,11 @@ Les valeurs d'exemple assumées sont `192.168.1.100` (maître), `192.168.4.1`
 ## Non négociable
 
 - Le nœud ne dort **jamais** pendant qu'une pompe tourne.
+- **Lire est ouvert, écrire ne l'est pas.** Toute route HTTP qui change quelque
+  chose (espèce, réglages, installation, appairage) exige le code
+  d'administration dans l'en-tête `X-Drizzle-Cle`. Le code n'est révélé qu'après
+  un appui long sur le bouton du maître : le geste physique prouve la présence,
+  le réseau non.
 - **Tous les arrosages s'arrêtent au déclenchement d'une mise à jour**, et
   chaque version est éprouvée comme ça (`docs/EPREUVE-MAJ.md`). Une pompe qui
   tourne pendant un flash noie la plante sans que personne ne le voie.

@@ -6,6 +6,7 @@
 #include "cJSON.h"
 #include "esp_log.h"
 #include "appairage.h"
+#include "auth.h"
 #include "json.h"
 #include "led.h"
 #include "secrets.h"
@@ -216,6 +217,47 @@ esp_err_t etat_maj(const char *nom, int humidite, int brut,
 /* ---------------------------------------------------------------- */
 /* Pages                                                             */
 /* ---------------------------------------------------------------- */
+
+/* Autorisation des ecritures.
+ *
+ * REGLE : lire est ouvert, ecrire ne l'est pas.
+ * Consulter l'humidite d'un pot n'apprend rien a personne ; installer un
+ * firmware ou changer une consigne, si. Avant cette regle, n'importe quel
+ * appareil du Wi-Fi pouvait lancer une mise a jour ou modifier l'arrosage
+ * d'une plante, sans rien avoir a prouver.
+ *
+ * Le code circule dans un EN-TETE (X-Drizzle-Cle), pas dans un cookie :
+ * un navigateur n'envoie pas d'en-tete personnalise sur une requete venue
+ * d'un autre site, donc une page piegee ouverte dans le meme navigateur ne
+ * peut pas agir a l'insu de l'utilisateur. C'est ce qui remplace un jeton
+ * anti-CSRF, sans en avoir le poids.
+ *
+ * /appairage est exclu : un pot neuf n'a aucun code, il ne peut rien prouver.
+ * Sa protection est ailleurs -- le geste physique sur le bouton du maitre.
+ */
+static bool ecriture_autorisee(httpd_req_t *req)
+{
+    if (req->method != HTTP_POST) {
+        return true;
+    }
+    if (strcmp(req->uri, "/appairage") == 0) {
+        return true;
+    }
+    char fournie[48] = { 0 };
+    if (httpd_req_get_hdr_value_str(req, "X-Drizzle-Cle", fournie, sizeof fournie) != ESP_OK) {
+        return false;
+    }
+    /* Comparaison a temps constant : une comparaison ordinaire laisse deviner
+       le code caractere par caractere en mesurant le temps de reponse. */
+    return auth_hex_egal(secrets_admin_cle(), fournie);
+}
+
+/* Rappel du refus, pour ne pas ecrire le meme bloc dans chaque route. */
+static esp_err_t refuser_ecriture(httpd_req_t *req)
+{
+    ESP_LOGW(TAG, "ecriture refusee : code d'administration absent ou faux");
+    return repondre_erreur(req, "401 Unauthorized", "code d'administration");
+}
 
 /* Definie plus bas, apres page_index qui l'utilise. */
 static size_t taille_embarquee(const uint8_t *debut, const uint8_t *fin);
@@ -565,6 +607,10 @@ static esp_err_t api_appairage(httpd_req_t *req)
 
 static esp_err_t api_espece(httpd_req_t *req)
 {
+    /* POST : c'est une ecriture (choisir l'espece d'un pot), donc protegee. */
+    if (!ecriture_autorisee(req)) {
+        return refuser_ecriture(req);
+    }
 
     char query[160];
     char pot[40] = { 0 };
@@ -796,10 +842,74 @@ static esp_err_t api_journal(httpd_req_t *req)
     return httpd_resp_send_chunk(req, NULL, 0);
 }
 
+/* POST /api/admin — revele ou remplace le code d'administration.
+ *
+ * POURQUOI ICI ET PAS DANS LE JOURNAL
+ * La regle du projet est de ne jamais journaliser un secret : un journal se copie,
+ * se colle dans un rapport de bug, et finit sur un forum. Le code n'existe donc
+ * nulle part en clair sauf ici, pendant deux minutes, apres un appui long sur le
+ * bouton du boitier.
+ *
+ * LE GESTE PHYSIQUE EST L'AUTHENTIFICATION
+ * Meme principe que l'appairage : etre sur le reseau ne prouve rien, appuyer sur
+ * le bouton prouve qu'on a le boitier sous la main. C'est ce qui empeche un
+ * voisin -- ou un objet connecte compromis -- de recuperer le code.
+ *
+ * Sans parametre : renvoie le code actuel. Avec ?cle=... : le remplace.
+ */
+static esp_err_t api_admin(httpd_req_t *req)
+{
+    if (req->method != HTTP_POST) {
+        return repondre_erreur(req, "405 Method Not Allowed", "methode");
+    }
+    if (!appairage_fenetre_ouverte()) {
+        /* Message volontairement utile : sans lui, l'utilisateur croit a une
+           panne alors qu'il manque juste le geste. */
+        return repondre_erreur(req, "403 Forbidden",
+                               "appui long sur le bouton du maitre d'abord");
+    }
+
+    char query[128] = { 0 };
+    char nouvelle[SECRETS_LONGUEUR + 1] = { 0 };
+
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK &&
+        httpd_query_key_value(query, "cle", nouvelle, sizeof(nouvelle)) == ESP_OK) {
+        if (secrets_admin_definir(nouvelle) != ESP_OK) {
+            return repondre_erreur(req, "422 Unprocessable Entity",
+                                   "code trop court (8 caracteres minimum)");
+        }
+        journal_noter("code d'administration change");
+    }
+
+    const char *cle = secrets_admin_cle();
+    if (cle == NULL) {
+        return repondre_erreur(req, "500 Internal Server Error", "code absent");
+    }
+
+    char corps[128];
+    char cle_json[SECRETS_LONGUEUR * 2];
+    json_echapper(cle, cle_json, sizeof cle_json);
+    int n = snprintf(corps, sizeof corps, "{\"ok\":true,\"cle\":\"%s\"}", cle_json);
+    if (n <= 0 || n >= (int)sizeof corps) {
+        return repondre_erreur(req, "500 Internal Server Error", "reponse");
+    }
+    httpd_resp_set_type(req, "application/json");
+    /* no-store : un code d'administration n'a rien a faire dans le cache d'un
+       navigateur ou d'un intermediaire. */
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_sendstr(req, corps);
+}
+
 static esp_err_t api_reglages(httpd_req_t *req)
 {
     char query[96] = { 0 };
     const char *message = "";
+
+    /* Tout POST sur cette route change quelque chose : reglage, verification
+       de mise a jour, installation, ouverture de la fenetre d'appairage. */
+    if (req->method == HTTP_POST && !ecriture_autorisee(req)) {
+        return refuser_ecriture(req);
+    }
 
     if (req->method == HTTP_POST &&
         httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK &&
@@ -924,7 +1034,12 @@ esp_err_t http_demarrer(void)
     }
 
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.max_uri_handlers = 10;
+    /* 10 etait trop court depuis l'ajout de /app.js et /api/admin : au-dela du
+       plafond, httpd_register_uri_handler echoue et la route n'existe pas. Le
+       serveur repond alors « Nothing matches the given URI » -- un 404 qui
+       ressemble a une faute de frappe dans l'URL. 20 laisse de la marge pour
+       les routes a venir (OTA des pots, historique). */
+    cfg.max_uri_handlers = 20;
     /* Pile modeste : les reponses sont courtes et construites sur le tas. */
     cfg.stack_size = 6144;
     /* Le serveur web, le broker MQTT et les clients du broker partagent le
@@ -954,12 +1069,23 @@ esp_err_t http_demarrer(void)
         { .uri = "/api/reglages", .method = HTTP_GET,  .handler = api_reglages },
         { .uri = "/api/reglages", .method = HTTP_POST, .handler = api_reglages },
         { .uri = "/appairage",    .method = HTTP_POST, .handler = api_appairage },
+        { .uri = "/api/admin",    .method = HTTP_POST, .handler = api_admin },
         /* Toute autre route ramene a la page : un telephone qui tape une URL
            au hasard doit tomber sur l'interface, pas sur une erreur. */
         { .uri = "/favicon.ico", .method = HTTP_GET,  .handler = rediriger_vers_page },
     };
     for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
-        httpd_register_uri_handler(srv, &routes[i]);
+        /* Le retour etait ignore. httpd a un plafond de routes
+           (CONFIG_HTTPD_MAX_URI_HANDLERS, 8 par defaut) : au-dela, l'appel
+           echoue, la route n'existe pas, et le serveur repond un 404 qui
+           ressemble a une faute de frappe dans l'URL. Une route absente doit
+           se voir dans le journal, pas se deviner. */
+        esp_err_t rerr = httpd_register_uri_handler(srv, &routes[i]);
+        if (rerr != ESP_OK) {
+            ESP_LOGE(TAG, "route %s non enregistree : %s",
+                     routes[i].uri, esp_err_to_name(rerr));
+            return rerr;
+        }
     }
 
     ESP_LOGI(TAG, "interface web sur http://<ip-du-maitre>/");

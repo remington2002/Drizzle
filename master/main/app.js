@@ -94,11 +94,9 @@ async function ajouterEspece(idEspece, cleEspece) {
   try {
     /* On envoie le nom stable ET l'id : le serveur prefere le nom, parce que
        le catalogue a pu etre retelecharge entre l'affichage et ce clic. */
-    const r = await fetch('/api/espece?pot=' + encodeURIComponent(potEnCours) +
-                          '&id=' + encodeURIComponent(idEspece) +
-                          (cleEspece ? '&nom=' + encodeURIComponent(cleEspece) : ''), {
-      method: 'POST',
-    });
+    const r = await poster('/api/espece?pot=' + encodeURIComponent(potEnCours) +
+                           '&id=' + encodeURIComponent(idEspece) +
+                           (cleEspece ? '&nom=' + encodeURIComponent(cleEspece) : ''));
     const d = await r.json();
     if (!d.ok) throw new Error(d.erreur || 'refus');
     fermerRecherche();
@@ -549,12 +547,79 @@ function changerHeure(v) {
 
 async function posterReglage(params) {
   try {
-    const r = await fetch('/api/reglages?' + params, { method: 'POST', cache: 'no-store' });
+    const r = await poster('/api/reglages?' + params);
     if (!r.ok) { message('le maître a refusé la demande'); return; }
     const j = await r.json();
     peindreReglages(j);
     message(j.message || '');
   } catch (e) {}
+}
+
+/* ---------------------------------------------------------------- */
+/* Code d'administration                                             */
+/* ---------------------------------------------------------------- */
+
+/* Le code est garde par le NAVIGATEUR, pas par le boitier : le maitre compare
+   a chaque ecriture et ne se souvient de rien. Pas de session, pas de jeton a
+   expirer, pas de table a maintenir -- et un redemarrage du boitier n'oblige
+   pas a ressaisir le code. */
+const CLE_MEMO = 'drizzle-cle';
+
+function cleAdmin() {
+  try { return localStorage.getItem(CLE_MEMO) || ''; } catch (e) { return ''; }
+}
+
+function memoriserCle(v) {
+  try {
+    if (v) localStorage.setItem(CLE_MEMO, v);
+    else localStorage.removeItem(CLE_MEMO);
+  } catch (e) { /* navigation privee : le code ne survivra pas, tant pis */ }
+}
+
+/* Un seul chemin pour les ECRITURES.
+   Il ajoute le code, et si le maitre le refuse il le demande une fois puis
+   rejoue la requete. Centraliser evite le pire des cas : une route qui oublie
+   l'en-tete et qui echoue sans que personne ne comprenne pourquoi. */
+async function poster(url, options) {
+  const opts = Object.assign({ method: 'POST', cache: 'no-store' }, options || {});
+  opts.headers = Object.assign({}, opts.headers, { 'X-Drizzle-Cle': cleAdmin() });
+  let r = await fetch(url, opts);
+  if (r.status === 401) {
+    const saisie = window.prompt(
+      "Code d'administration. Pour l'afficher : appui long sur le bouton du " +
+      'boîtier, puis Réglages → « Afficher le code ».');
+    if (!saisie) return r;
+    memoriserCle(saisie.trim());
+    opts.headers['X-Drizzle-Cle'] = cleAdmin();
+    r = await fetch(url, opts);
+  }
+  return r;
+}
+
+/* Affiche le code. Le maitre refuse (403) hors de la fenetre ouverte par un
+   appui long : c'est voulu, et le message doit dire quoi faire plutot que
+   « erreur 403 ». */
+async function afficherCode() {
+  const etat = document.getElementById('admin-etat');
+  const zone = document.getElementById('admin-code');
+  zone.textContent = '';
+  try {
+    const r = await fetch('/api/admin', { method: 'POST', cache: 'no-store' });
+    if (r.status === 403) {
+      etat.textContent = 'appuie 3 s sur le bouton du boîtier, puis réessaie';
+      return;
+    }
+    if (!r.ok) {
+      etat.textContent = 'le maître a refusé (' + r.status + ')';
+      return;
+    }
+    const j = await r.json();
+    zone.textContent = j.cle;
+    memoriserCle(j.cle);
+    etat.textContent = 'enregistré dans ce navigateur';
+  } catch (e) {
+    etat.textContent = 'maître injoignable';
+  }
 }
 
 /* Le message d'une action doit rester lisible : la boucle de rafraichissement

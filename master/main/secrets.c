@@ -1,5 +1,6 @@
 #include "secrets.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "esp_log.h"
@@ -13,6 +14,7 @@ static const char *TAG = "secrets";
    toucher la configuration des pots, et inversement. */
 #define NVS_ESPACE "drizzle_sec"
 #define CLE_MQTT   "mqtt_passe"
+#define CLE_ADMIN  "admin_code"
 
 /* Alphabet sans caracteres ambigus : ni 0/O, ni 1/l/I. Il fait exactement 32
  * caracteres (23 lettres + 8 chiffres + le souligne), donc le modulo sur
@@ -25,6 +27,7 @@ static const char ALPHABET[] = "abcdefghjkmnpqrstuvwxyz23456789_";
 #define ALPHABET_TAILLE 32
 
 static char s_mqtt[SECRETS_LONGUEUR + 1];
+static char s_admin[SECRETS_LONGUEUR + 1];
 static bool s_premier = false;
 static bool s_charge = false;
 
@@ -82,11 +85,21 @@ esp_err_t secrets_demarrer(void)
     }
 
     bool a_mqtt = lire(h, CLE_MQTT, s_mqtt, sizeof(s_mqtt));
+    bool a_admin = lire(h, CLE_ADMIN, s_admin, sizeof(s_admin));
 
     bool cree = false;
     if (!a_mqtt) {
         generer(s_mqtt);
         a_mqtt = ecrire(h, CLE_MQTT, s_mqtt);
+        cree = true;
+    }
+    /* Le code d'administration est cree au premier demarrage, comme le mot de
+       passe MQTT : un boitier neuf n'est jamais ouvert en ecriture. Il n'est
+       revele qu'a travers le geste physique sur le bouton (voir http_server.c),
+       jamais dans le journal -- meme regle que pour le mot de passe MQTT. */
+    if (!a_admin) {
+        generer(s_admin);
+        a_admin = ecrire(h, CLE_ADMIN, s_admin);
         cree = true;
     }
 
@@ -123,6 +136,39 @@ const char *secrets_mqtt_utilisateur(void)
     return "drizzle";
 }
 
+const char *secrets_admin_cle(void)
+{
+    return s_admin[0] ? s_admin : NULL;
+}
+
+esp_err_t secrets_admin_definir(const char *cle)
+{
+    /* 8 caracteres au minimum : en dessous, un code se devine en quelques
+       secondes depuis le reseau local, et cette protection ne protegerait
+       plus rien tout en donnant le sentiment du contraire. */
+    if (cle == NULL || strlen(cle) < 8 || strlen(cle) > SECRETS_LONGUEUR) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NVS_ESPACE, NVS_READWRITE, &h);
+    if (err != ESP_OK) {
+        return err;
+    }
+    if (!ecrire(h, CLE_ADMIN, cle)) {
+        nvs_close(h);
+        return ESP_FAIL;
+    }
+    err = nvs_commit(h);
+    nvs_close(h);
+    if (err != ESP_OK) {
+        return err;
+    }
+    /* La valeur n'est pas journalisee : la regle vaut aussi quand c'est
+       l'utilisateur qui la choisit. */
+    snprintf(s_admin, sizeof(s_admin), "%s", cle);
+    return ESP_OK;
+}
+
 bool secrets_premier_demarrage(void)
 {
     return s_premier;
@@ -136,6 +182,7 @@ esp_err_t secrets_effacer(void)
         return err;
     }
     nvs_erase_key(h, CLE_MQTT);
+    nvs_erase_key(h, CLE_ADMIN);
     /* L'ancienne cle du jeton web est effacee aussi : un boitier deja utilise
        ne doit pas garder un secret qui ne sert plus a rien. */
     nvs_erase_key(h, "jeton_web");
@@ -143,6 +190,7 @@ esp_err_t secrets_effacer(void)
     nvs_close(h);
 
     s_mqtt[0] = '\0';
+    s_admin[0] = '\0';
     s_charge = false;
     return err;
 }
