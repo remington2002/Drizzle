@@ -16,6 +16,7 @@ Chaque controle ici correspond a une erreur qui a reellement existe :
 """
 
 import os
+import subprocess
 import re
 import sys
 
@@ -29,8 +30,31 @@ def fichiers_c():
             yield nom, os.path.join(MAITRE, nom)
 
 
+def fichiers_textes():
+    """Tous les fichiers suivis par git que l'on attend en texte."""
+    sortie = subprocess.run(["git", "ls-files"], cwd=RACINE, capture_output=True,
+                            encoding="utf-8", errors="replace")
+    for nom in sortie.stdout.splitlines():
+        if nom.endswith((".c", ".h", ".py", ".html", ".md", ".txt", ".json", ".csv")):
+            chemin = os.path.join(RACINE, nom)
+            if os.path.isfile(chemin):
+                yield nom, chemin
+
+
 def main():
     erreurs = []
+
+    # Regle 0 : aucun octet NUL dans un fichier source.
+    # Un `'\0'` ecrit par un script peut arriver comme un VRAI octet NUL : le
+    # compilateur l'accepte (c'est la meme chose en C), mais le fichier devient
+    # binaire pour grep, diff et git -- les recherches suivantes deviennent
+    # aveugles sans que rien ne le signale.
+    for nom, chemin in fichiers_textes():
+        with open(chemin, "rb") as f:
+            donnees = f.read()
+        if b"\x00" in donnees:
+            erreurs.append(f"{nom} : octet NUL dans un fichier source "
+                           f"(ecrire les deux caracteres \\0, pas l'octet)")
 
     for nom, chemin in fichiers_c():
         with open(chemin, encoding="utf-8", errors="replace") as f:
