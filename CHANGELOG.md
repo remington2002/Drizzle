@@ -19,6 +19,12 @@ qu'on ne peut pas aller réparer :
 
 Rien pour l'instant.
 
+## 0.2.3 — 2026-12-15
+
+- Diagnostic de l'échec de connexion OTA : traces esp-tls, HTTP_CLIENT et
+  mbedtls activées pendant la tentative, pour lire la vraie cause au lieu de
+  la deviner.
+
 ## 0.2.2 — 2026-12-15
 
 - Version d'épreuve : l'installation automatique a échoué en 0.2.1 sur

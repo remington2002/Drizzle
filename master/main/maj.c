@@ -376,7 +376,10 @@ static void tache_installer(void *arg)
              (unsigned)esp_get_free_heap_size(),
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
     esp_log_level_set("esp_http_client", ESP_LOG_DEBUG);
+    esp_log_level_set("HTTP_CLIENT", ESP_LOG_DEBUG);
     esp_log_level_set("esp-tls", ESP_LOG_DEBUG);
+    esp_log_level_set("esp_https_ota", ESP_LOG_DEBUG);
+    esp_log_level_set("mbedtls", ESP_LOG_DEBUG);
 
     /* Le verrou est pose AVANT le premier octet telecharge. Suspendre une pompe
        apres avoir commence a ecrire la flash, c'est deja trop tard. */
