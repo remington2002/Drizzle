@@ -19,6 +19,15 @@ qu'on ne peut pas aller réparer :
 
 Rien pour l'instant.
 
+## 0.2.1 — 2026-12-15
+
+- **Aucun changement de comportement.** Cette version existe pour éprouver
+  l'installation automatique sur les cartes réelles, selon la procédure
+  `docs/EPREUVE-MAJ.md` : un boîtier en 0.2.0 doit se mettre à jour seul vers
+  0.2.1, suspendre l'arrosage pendant l'écriture, revenir avec la bonne version,
+  confirmer son image et rendre l'arrosage. Une chaîne de mise à jour qu'on
+  n'éprouve pas est une chaîne qu'on découvre cassée chez le client.
+
 ## 0.2.0 — 2026-12-15
 
 - **Le maître installe ses mises à jour.** Jusqu'ici il savait qu'une version
