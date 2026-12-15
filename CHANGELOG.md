@@ -19,6 +19,13 @@ qu'on ne peut pas aller réparer :
 
 Rien pour l'instant.
 
+## 0.2.2 — 2026-12-15
+
+- Version d'épreuve : l'installation automatique a échoué en 0.2.1 sur
+  « Failed to open HTTP connection », sans autre explication. Cette version
+  ajoute la trace de la connexion TLS et du tas disponible, pour diagnostiquer
+  au lieu de deviner.
+
 ## 0.2.1 — 2026-12-15
 
 - **Aucun changement de comportement.** Cette version existe pour éprouver
