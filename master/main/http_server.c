@@ -629,7 +629,8 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
     int n = snprintf(tampon, sizeof tampon,
                      "{\"version\":\"%s\",\"uptime_s\":%lld,"
                      "\"maj\":{\"auto\":%s,\"jours\":%u,\"heure\":%u,"
-                     "\"verifie_s\":%lld,\"dispo\":%s,\"distante\":\"%s\"},"
+                     "\"verifie_s\":%lld,\"dispo\":%s,\"distante\":\"%s\","
+                     "\"installation\":{\"en_cours\":%s,\"erreur\":\"%s\"}},"
                      "\"catalogue\":{\"version\":%u,\"origine\":\"%s\",\"total\":%u,"
                      "\"en_ligne\":%s},"
                      "\"appairage\":{\"restant_s\":%d},"
@@ -644,6 +645,8 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
                      (long long)maj_derniere_verification_s(),
                      dispo,
                      maj_version_distante(),
+                     maj_installation_en_cours() ? "true" : "false",
+                     maj_erreur_installation(),
                      (unsigned)version_catalogue,
                      "en ligne",
                      (unsigned)total_catalogue,
@@ -758,6 +761,24 @@ static esp_err_t api_reglages(httpd_req_t *req)
                 maj_verrouiller_arrosage(false, NULL);
                 recalculer_actions();
                 message = "arrosage rendu";
+            } else if (strcmp(valeur, "maj_installer") == 0) {
+                /* L'installation pose elle-meme le verrou d'arrosage, avant le
+                   premier octet telecharge. On recalcule tout de suite pour que
+                   l'interface montre les pots suspendus sans attendre la
+                   prochaine mesure. */
+                esp_err_t e = maj_installer_demarrer();
+                if (e == ESP_OK) {
+                    recalculer_actions();
+                    message = "installation lancee : l'arrosage est suspendu";
+                } else if (e == ESP_ERR_INVALID_STATE) {
+                    httpd_resp_set_status(req, "409 Conflict");
+                    return httpd_resp_sendstr(req,
+                        "{\"ok\":false,\"erreur\":\"aucune version ou installation deja en cours\"}");
+                } else {
+                    httpd_resp_set_status(req, "500 Internal Server Error");
+                    return httpd_resp_sendstr(req,
+                        "{\"ok\":false,\"erreur\":\"tache non creee\"}");
+                }
             } else if (strcmp(valeur, "appairage") == 0) {
                 appairage_ouvrir_fenetre();
                 message = "fenetre ouverte 120 s : appuyez 3 s sur le bouton du pot";

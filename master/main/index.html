@@ -285,6 +285,14 @@
           <button class="btn" onclick="verifierMaj()">Vérifier maintenant</button>
         </div>
         <div class="aide" id="maj-dispo"></div>
+        <!-- Installer remplace la phrase « installation pas encore automatisée » :
+             le bouton n'apparait que si une version est reellement disponible. -->
+        <div class="ligne" id="maj-installer-ligne" style="display:none">
+          <span class="aide">L'installation suspend l'arrosage de tous les pots
+            jusqu'au redémarrage.</span>
+          <button class="btn" onclick="installerMaj()">Installer</button>
+        </div>
+        <div class="aide" id="maj-erreur" style="color:var(--red)"></div>
       </div>
 
       <div class="regl">
@@ -838,8 +846,14 @@ function peindreReglages(j) {
     }
   }
 
-  document.getElementById('maj-dispo').textContent = j.maj.dispo
-    ? 'v' + j.maj.dispo + ' est disponible (installation pas encore automatisée)'
+  const installe = j.maj.dispo
+    ? 'v' + j.maj.dispo + ' est disponible : l\'installation suspend l\'arrosage de tous les pots.'
+    : '';
+  document.getElementById('maj-dispo').textContent = installe;
+  document.getElementById('maj-installer-ligne').style.display =
+    (j.maj.dispo && !j.maj.installation.en_cours) ? '' : 'none';
+  document.getElementById('maj-erreur').textContent = j.maj.installation.erreur
+    ? 'dernière tentative : ' + j.maj.installation.erreur
     : '';
 
   const reste = j.appairage.restant_s;
@@ -915,6 +929,18 @@ function message(txt) {
 
 function basculerMaj(actif) { posterReglage('maj_auto=' + (actif ? 1 : 0)); }
 function verifierMaj() { posterReglage('action=maj'); }
+
+/* Installer : geste deliberé, avec une confirmation qui dit ce qui va se passer.
+   L'arrosage s'arrete, le boitier redemarre et la page va se couper : le dire
+   avant evite de croire a une panne. */
+function installerMaj() {
+  if (!confirm('Installer la mise à jour ?\n\n' +
+               'L\'arrosage de tous les pots est suspendu jusqu\'au redémarrage,\n' +
+               'et cette page deviendra injoignable pendant environ une minute.')) {
+    return;
+  }
+  posterReglage('action=maj_installer');
+}
 function ouvrirAppairage() { posterReglage('action=appairage'); }
 function majCatalogue() { posterReglage('action=catalogue'); }
 

@@ -86,3 +86,33 @@ bool maj_arrosage_verrouille(void);
 
 /** Pourquoi il est suspendu, ou "" (jamais NULL). */
 const char *maj_verrou_raison(void);
+
+/*
+ * Installation de la mise a jour.
+ *
+ * Le maître savait qu'une version existait ; il sait maintenant la prendre.
+ * L'URL du binaire est CONSTRUITE a partir du tag, jamais lue dans le JSON de
+ * la release : la convention de nom (`drizzle-maitre-<version>.bin`) est tenue
+ * par tools/publier_release.py, et la lire demanderait de garder toute la
+ * reponse alors qu'on n'en garde que 2 Ko.
+ *
+ * L'installation est bloquante et longue (1,2 Mo par HTTPS). Elle tourne dans
+ * sa propre tache : une requete HTTP ne doit pas attendre la fin du flash.
+ */
+
+/**
+ * Lance l'installation de la version disponible.
+ *
+ * Pose le verrou d'arrosage AVANT de telecharger quoi que ce soit : on ne
+ * suspend pas une pompe apres avoir commence a ecrire la flash.
+ *
+ * @return ESP_OK si la tache est lancee, ESP_ERR_INVALID_STATE si aucune
+ *         version n'est disponible ou si une installation tourne deja.
+ */
+esp_err_t maj_installer_demarrer(void);
+
+/** Vrai pendant le telechargement et l'ecriture de la flash. */
+bool maj_installation_en_cours(void);
+
+/** Derniere erreur d'installation, ou "" (remise a zero a chaque essai). */
+const char *maj_erreur_installation(void);

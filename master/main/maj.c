@@ -7,6 +7,8 @@
 #include "esp_err.h"
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
+#include "esp_ota_ops.h"
+#include "esp_https_ota.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -15,6 +17,7 @@
 #include "horloge.h"
 #include "reglages.h"
 #include "journal.h"
+#include "wifi_sta.h"
 
 static const char *TAG = "maj";
 
@@ -50,6 +53,21 @@ static char s_verrou_raison[48] = {0};
 static volatile int64_t s_derniere_verif_ms = 0;
 /* Demande de verification immediate, posee par l'interface. */
 static volatile bool s_forcer = false;
+
+/* Depot GitHub ("owner/repo"), copie ici : l'installation en a besoin et la
+   tache de verification ne la garde pas. */
+static char s_depot[64] = {0};
+
+/* Installation en cours, et la derniere erreur rencontree. */
+static volatile bool s_installation_en_cours = false;
+static char s_erreur_installation[80] = {0};
+
+/* L'image courante a-t-elle ete confirmee valide ? Avec le rollback active,
+   une image fraichement installee demarre en « pending verify » : si on ne la
+   confirme pas, le bootloader revient a l'ancienne version au redemarrage
+   suivant. Le symptome est parfaitement silencieux -- l'installation reussit,
+   puis la version disparait. */
+static bool s_image_confirmee = false;
 
 /* ---------------------------------------------------------------- */
 /* Interrogation de GitHub                                           */
@@ -212,6 +230,29 @@ static void tache_maj(void *arg)
     int64_t creneau_fait = -1;
 
     while (true) {
+        /* Confirmation de l'image : des que le reseau est la, la version qui
+           tourne a fait ses preuves. Avec le rollback active, une image
+           installee demarre en « pending verify » et le bootloader revient a
+           l'ancienne version au redemarrage suivant si personne ne la confirme.
+           On ne journalise que si une image etait effectivement en attente :
+           sinon chaque demarrage norme ecrirait une ligne pour rien. */
+        if (!s_image_confirmee && wifi_sta_ip() != NULL) {
+            s_image_confirmee = true;
+            esp_ota_img_states_t etat;
+            const esp_partition_t *courante = esp_ota_get_running_partition();
+            if (courante != NULL &&
+                esp_ota_get_state_partition(courante, &etat) == ESP_OK &&
+                etat == ESP_OTA_IMG_PENDING_VERIFY) {
+                esp_err_t e = esp_ota_mark_app_valid_cancel_rollback();
+                if (e == ESP_OK) {
+                    journal_noter("mise a jour %s confirmee (reseau ok)", ARROSAGE_VERSION);
+                } else {
+                    journal_noter("confirmation de l'image impossible : %s",
+                                  esp_err_to_name(e));
+                }
+            }
+        }
+
         bool forcer = s_forcer;
         if (forcer) {
             s_forcer = false;
@@ -242,6 +283,9 @@ esp_err_t maj_demarrer(const char *depot)
     if (depot == NULL || depot[0] == '\0') {
         return ESP_ERR_INVALID_ARG;
     }
+    /* Le depot est aussi necessaire a l'installation : elle construit l'URL du
+       binaire a partir du tag, sans relire la reponse de GitHub. */
+    snprintf(s_depot, sizeof(s_depot), "%s", depot);
     /* 8 Ko de pile : une requete TLS plus l'analyse de la reponse. */
     BaseType_t ok = xTaskCreate(tache_maj, "maj", 8192, (void *)depot, 2, NULL);
     return (ok == pdPASS) ? ESP_OK : ESP_ERR_NO_MEM;
@@ -300,4 +344,94 @@ int64_t maj_derniere_verification_s(void)
 void maj_verifier_maintenant(void)
 {
     s_forcer = true;
+}
+
+/* ---------------------------------------------------------------- */
+/* Installation                                                      */
+/* ---------------------------------------------------------------- */
+
+#define TAILLE_URL 200
+
+static void tache_installer(void *arg)
+{
+    (void)arg;
+
+    char version[24];
+    snprintf(version, sizeof(version), "%s", s_version_dispo);
+    /* Le tag porte le « v » du tag Git, pas le nom du fichier publie. */
+    const char *v = (version[0] == 'v') ? version + 1 : version;
+
+    char url[TAILLE_URL];
+    snprintf(url, sizeof(url),
+             "https://github.com/%s/releases/download/%s/drizzle-maitre-%s.bin",
+             s_depot, version, v);
+
+    ESP_LOGI(TAG, "installation de %s : %s", version, url);
+    journal_noter("installation de la version %s", version);
+
+    /* Le verrou est pose AVANT le premier octet telecharge. Suspendre une pompe
+       apres avoir commence a ecrire la flash, c'est deja trop tard. */
+    maj_verrouiller_arrosage(true, "installation en cours");
+
+    /* L'image est verifiee par esp_https_ota : structure, somme de controle et
+       longueur. TLS avec le bundle de certificats : un faux GitHub ne peut pas
+       pousser un binaire. La signature d'image (Secure Boot) reste a faire --
+       c'est une decision produit, pas un oubli. */
+    esp_http_client_config_t http = {
+        .url = url,
+        .crt_bundle_attach = esp_crt_bundle_attach,
+        .timeout_ms = 60000,
+        .keep_alive_enable = true,
+    };
+    esp_https_ota_config_t cfg = {
+        .http_config = &http,
+    };
+
+    esp_err_t err = esp_https_ota(&cfg);
+    if (err == ESP_OK) {
+        journal_noter("version %s installee, redemarrage", version);
+        ESP_LOGI(TAG, "image ecrite, redemarrage dans 2 s");
+        /* Deux secondes : le temps que la reponse HTTP parte et que la ligne de
+           journal atteigne la NVS. Redemarrer tout de suite la tronque. */
+        vTaskDelay(pdMS_TO_TICKS(2000));
+        esp_restart();
+    }
+
+    snprintf(s_erreur_installation, sizeof(s_erreur_installation), "%s",
+             esp_err_to_name(err));
+    ESP_LOGE(TAG, "installation impossible : %s", esp_err_to_name(err));
+    journal_noter("installation impossible : %s", esp_err_to_name(err));
+    /* Rendre l'arrosage est le seul comportement sur : si l'installation a
+       echoue, les plantes doivent retrouver leur arrosage sans intervention. */
+    maj_verrouiller_arrosage(false, NULL);
+    s_installation_en_cours = false;
+    vTaskDelete(NULL);
+}
+
+esp_err_t maj_installer_demarrer(void)
+{
+    if (s_version_dispo[0] == '\0' || s_depot[0] == '\0') {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (s_installation_en_cours) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    s_installation_en_cours = true;
+    s_erreur_installation[0] = '\0';
+    /* 10 Ko de pile : TLS et esp_https_ota qui ecrit par morceaux. */
+    if (xTaskCreate(tache_installer, "ota", 10240, NULL, 2, NULL) != pdPASS) {
+        s_installation_en_cours = false;
+        return ESP_ERR_NO_MEM;
+    }
+    return ESP_OK;
+}
+
+bool maj_installation_en_cours(void)
+{
+    return s_installation_en_cours;
+}
+
+const char *maj_erreur_installation(void)
+{
+    return s_erreur_installation;
 }

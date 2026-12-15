@@ -19,6 +19,25 @@ qu'on ne peut pas aller réparer :
 
 Rien pour l'instant.
 
+## 0.2.0 — 2026-12-15
+
+- **Le maître installe ses mises à jour.** Jusqu'ici il savait qu'une version
+  existait et s'arrêtait là ; le bouton « Installer » de la page Réglages
+  télécharge le binaire publié, l'écrit dans l'autre slot, redémarre et revient
+  en nouvelle version.
+- L'**arrosage est suspendu avant le premier octet téléchargé**, pas après :
+  une pompe qui démarre pendant l'écriture de la flash noie la plante.
+- Si l'installation échoue, l'arrosage est **rendu** et l'erreur est écrite au
+  journal et affichée : une mise à jour ratée ne doit pas laisser le jardin
+  en jachère.
+- L'image est **confirmée valide** dès que le réseau répond. Sans cet appel, le
+  rollback du bootloader ramenait l'ancienne version au redémarrage suivant —
+  l'installation réussissait puis la version disparaissait, sans un mot.
+- L'URL du binaire est construite à partir du tag, jamais lue dans la réponse
+  de GitHub : la convention `drizzle-maitre-<version>.bin` est tenue par le
+  script de publication, et le firmware n'a pas à garder 10 Ko de JSON pour
+  retrouver un nom de fichier.
+
 ## 0.1.2 — 2026-12-15
 
 - **La détection de mise à jour ne dépend plus de la taille de la réponse.**
