@@ -105,6 +105,10 @@ def main():
     # Les regles non negociables, verifiees mecaniquement : un « pas d'arrosage
     # pendant une mise a jour » qui repose sur la vigilance ne tient pas.
     lancer([sys.executable, os.path.join(RACINE, "tools", "verifier_regles.py")])
+    # La page et son script : un id absent ou une apostrophe oubliee ne cassent
+    # pas l'affichage, ils rendent la page MUETTE. Le compilateur ne les voit
+    # pas, l'oeil non plus.
+    lancer([sys.executable, os.path.join(RACINE, "tools", "verifier_page.py")])
 
     dire("3. secrets et adresses privees")
     # Meme controle que celui d'AGENTS.md, mais execute par le script : une

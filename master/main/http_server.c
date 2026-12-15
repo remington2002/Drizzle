@@ -61,6 +61,11 @@ static SemaphoreHandle_t s_verrou = NULL;
 
 extern const uint8_t prov_page_debut[] asm("_binary_index_html_start");
 extern const uint8_t prov_page_fin[]   asm("_binary_index_html_end");
+/* Le script de la page est un fichier a part, embarque separement. Dans un bloc
+   unique, une apostrophe oubliee empechait le navigateur de definir TOUTES les
+   fonctions : la page devenait muette, sans message d'erreur visible. */
+extern const uint8_t app_js_debut[] asm("_binary_app_js_start");
+extern const uint8_t app_js_fin[]   asm("_binary_app_js_end");
 
 /* ---------------------------------------------------------------- */
 /* Etat des pots, protege par un verrou                              */
@@ -212,14 +217,47 @@ esp_err_t etat_maj(const char *nom, int humidite, int brut,
 /* Pages                                                             */
 /* ---------------------------------------------------------------- */
 
+/* Definie plus bas, apres page_index qui l'utilise. */
+static size_t taille_embarquee(const uint8_t *debut, const uint8_t *fin);
+
 static esp_err_t page_index(httpd_req_t *req)
 {
-    size_t taille = (size_t)(prov_page_fin - prov_page_debut);
+    size_t taille = taille_embarquee(prov_page_debut, prov_page_fin);
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     /* Pas de cache : l'interface change a chaque mise a jour du firmware,
        et un navigateur qui garde l'ancienne version ferait croire a un bug. */
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     return httpd_resp_send(req, (const char *)prov_page_debut, taille);
+}
+
+/* Taille reelle d'un fichier embarque par EMBED_TXTFILES.
+ *
+ * EMBED_TXTFILES ajoute un octet NUL de terminaison. Le servir tel quel casse
+ * le fichier cote client : une page HTML le tolere, un script NON -- le
+ * navigateur refuse d'analyser le fichier et ne definit aucune fonction. La page
+ * s'affiche alors sans jamais repondre, sans message. */
+static size_t taille_embarquee(const uint8_t *debut, const uint8_t *fin)
+{
+    size_t taille = (size_t)(fin - debut);
+    while (taille > 0 && debut[taille - 1] == 0) {
+        taille--;
+    }
+    return taille;
+}
+
+/* GET /app.js — le script de la page, embarque a part.
+ *
+ * Il est servi sans cache long : le script suit le firmware, donc une page
+ * gardee par le navigateur piloterait du code qui n'existe plus apres une mise
+ * a jour. Un `no-cache` laisse quand meme le navigateur revalider (304) plutot
+ * que retransferer 26 Ko a chaque affichage.
+ */
+static esp_err_t page_script(httpd_req_t *req)
+{
+    httpd_resp_set_type(req, "text/javascript; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    return httpd_resp_send(req, (const char *)app_js_debut,
+                           taille_embarquee(app_js_debut, app_js_fin));
 }
 
 /* ---------------------------------------------------------------- */
@@ -907,6 +945,7 @@ esp_err_t http_demarrer(void)
 
     static const httpd_uri_t routes[] = {
         { .uri = "/",            .method = HTTP_GET,  .handler = page_index },
+        { .uri = "/app.js",      .method = HTTP_GET,  .handler = page_script },
         { .uri = "/api/etat",    .method = HTTP_GET,  .handler = api_etat },
         { .uri = "/api/especes", .method = HTTP_GET,  .handler = api_especes },
         { .uri = "/api/espece",  .method = HTTP_GET,  .handler = api_espece_fiche },
