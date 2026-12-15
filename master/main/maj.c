@@ -8,6 +8,7 @@
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
 #include "esp_ota_ops.h"
+#include "esp_heap_caps.h"
 #include "esp_https_ota.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -368,6 +369,14 @@ static void tache_installer(void *arg)
 
     ESP_LOGI(TAG, "installation de %s : %s", version, url);
     journal_noter("installation de la version %s", version);
+
+    /* Diagnostic temporaire : une connexion TLS qui echoue sans dire pourquoi
+       ne se diagnostique pas a distance. */
+    ESP_LOGI(TAG, "tas libre %u o, plus gros bloc %u o",
+             (unsigned)esp_get_free_heap_size(),
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    esp_log_level_set("esp_http_client", ESP_LOG_DEBUG);
+    esp_log_level_set("esp-tls", ESP_LOG_DEBUG);
 
     /* Le verrou est pose AVANT le premier octet telecharge. Suspendre une pompe
        apres avoir commence a ecrire la flash, c'est deja trop tard. */
