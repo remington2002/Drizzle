@@ -104,8 +104,16 @@ testable pour de vrai.
 - Releases publiées : `v0.1.0`, `v0.1.1` (verrou d'arrosage), `v0.1.2`
   (détection de version qui ne dépend plus de la taille de la réponse).
   Le maître installé est en `0.1.2` et se dit « à jour » sur les trois.
-- **Installation non automatisée** : le maître détecte et annonce, mais le
-  flash se fait encore par le port série. C'est le prochain morceau.
+- **Installation automatisée depuis la 0.2.5** : bouton « Installer », l'image
+  est écrite dans l'autre slot, le boîtier redémarre et confirme son image.
+  Vérifié sur la carte (0.2.4 → 0.2.5 écrite sur `ota_1`, redémarrage, journal
+  complet, arrosage rendu).
+- **Piège à retenir** : `esp_http_client` a deux tampons de 512 octets par
+  défaut — `buffer_size` (en-têtes reçus) et `buffer_size_tx` (ligne de
+  requête). La redirection de GitHub vers `objects.githubusercontent.com`
+  réécrit la ligne de requête avec une URL signée de plusieurs centaines de
+  caractères : c'est `buffer_size_tx` qui déborde, et le message « Out of
+  buffer » est identique pour les deux. Les deux sont dimensionnés (4096 et 2048).
 - À savoir : après une publication, `api.github.com` peut servir la version
   précédente une minute (cache). Une vérification juste après une release peut
   donc annoncer l'ancienne ; la suivante est bonne.

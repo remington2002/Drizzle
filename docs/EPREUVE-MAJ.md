@@ -28,34 +28,46 @@ appelants passaient `false`.
 
 ## L'épreuve, à refaire à chaque version
 
-Sur les cartes réelles, maitre sur son port, un pot appairé :
+Depuis la 0.2.5, l'installation est automatique : l'épreuve se fait donc avec
+une vraie release, pas avec des routes de test.
 
-1. **Mettre un pot en situation d'arroser.** Lui donner une espèce exigeante
-   (ou un sol franchement sec) jusqu'à ce que `GET /api/etat` réponde
-   `"action":"arrose"`.
+1. **Publier une version** avec `tools/publier_release.py`. Le boîtier doit
+   être sur la version précédente.
 
-2. **Déclencher la mise à jour.**
-   `curl -X POST "http://<maitre>/api/reglages?action=maj_debut"`
+2. **Vérifier que le boîtier la voit** :
+   `curl -X POST "http://<maitre>/api/reglages?action=maj"` puis
+   `GET /api/reglages` → `"dispo":"vX.Y.Z"`. Compter une minute : l'API GitHub
+   sert la version précédente juste après une publication (cache).
 
-3. **Vérifier trois choses, tout de suite :**
-   - `GET /api/etat` → `"action":"skip"` sur **tous** les pots ;
-   - `GET /api/reglages` → `"arrosage":{"verrouille":true,...}` ;
-   - la page des pots affiche le bandeau « Arrosage suspendu ».
-   - et physiquement : **aucune pompe ne tourne** (à l'oreille, ou main sur le
-     tuyau). C'est le seul contrôle qui compte vraiment.
+3. **Déclencher** :
+   `curl -X POST "http://<maitre>/api/reglages?action=maj_installer"`
+   → `"installation lancee : l'arrosage est suspendu"`.
 
-4. **Attendre la fin de l'installation**, puis :
-   `curl -X POST "http://<maitre>/api/reglages?action=maj_fin"`
+4. **Vérifier immédiatement** que `arrosage.verrouille` vaut `true` et que
+   `maj.installation.en_cours` vaut `true`. Une pompe ne doit pas pouvoir
+   démarrer.
 
-5. **Vérifier le retour** : `"action":"arrose"` revient sur le pot qui en a
-   besoin, le bandeau disparaît, et le journal contient deux lignes :
-   `arrosage suspendu : mise a jour en cours` puis `arrosage rendu`.
+5. **Attendre le redémarrage** (une vingtaine de secondes) puis vérifier dans
+   `GET /api/reglages` que `version` est bien la nouvelle.
 
-6. **Vérifier qu'aucun arrosage n'a eu lieu pendant l'épreuve** : le journal ne
-   doit contenir aucun cycle d'arrosage entre les deux lignes ci-dessus.
+6. **Lire le journal** — les cinq lignes doivent y être, dans cet ordre :
 
-Si l'étape 3 échoue, la version ne se publie pas. Pas de dérogation, pas de
-« c'est juste un correctif » : le mécanisme est le même pour tous.
+   ```
+   version vX.Y.Z disponible (installee : X.Y.Z-1)
+   installation de la version vX.Y.Z
+   arrosage suspendu : installation en cours
+   version vX.Y.Z installee, redemarrage
+   mise a jour X.Y.Z confirmee (reseau ok)
+   ```
+
+   La dernière est la plus importante : sans elle, le rollback du bootloader
+   ramène l'ancienne version au redémarrage suivant. Installation réussie,
+   version disparue, aucune trace.
+
+7. **Vérifier qu'aucun arrosage n'a eu lieu pendant l'épreuve** : aucune ligne
+   d'arrosage entre « suspendu » et « confirmee ».
+
+Si l'étape 4 ou 7 échoue, la version ne se publie pas. Pas de dérogation.
 
 ## Ce qui reste à faire quand la pompe existera
 
