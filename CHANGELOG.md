@@ -19,6 +19,17 @@ qu'on ne peut pas aller réparer :
 
 Rien pour l'instant.
 
+## 0.2.4 — 2026-12-15
+
+- **L'installation automatique fonctionne.** L'échec de la 0.2.1 n'était pas un
+  problème de TLS mais de mémoire d'en-têtes : `esp_http_client` garde 512
+  octets par défaut pour les en-têtes de réponse, et la redirection de GitHub
+  vers `objects.githubusercontent.com` en envoie près de 900. Le message rendu
+  était « Failed to open HTTP connection: ESP_FAIL » — sans rapport apparent
+  avec un tampon trop petit, ce qui a coûté deux versions de diagnostic.
+  Tampon porté à 4 096 octets.
+- Les traces de diagnostic de la 0.2.3 sont retirées.
+
 ## 0.2.3 — 2026-12-15
 
 - Diagnostic de l'échec de connexion OTA : traces esp-tls, HTTP_CLIENT et
