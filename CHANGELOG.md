@@ -19,6 +19,17 @@ qu'on ne peut pas aller réparer :
 
 Rien pour l'instant.
 
+## 0.2.5 — 2026-12-15
+
+- **La vraie cause de l'échec d'installation : le tampon de requête, pas celui
+  de réponse.** `esp_http_client` a deux tampons de 512 octets par défaut :
+  `buffer_size` pour lire les en-têtes reçus, `buffer_size_tx` pour écrire la
+  ligne de requête. Après la redirection de GitHub, cette ligne contient l'URL
+  signée d'`objects.githubusercontent.com`, longue de plusieurs centaines de
+  caractères : elle déborde de `buffer_size_tx` et le client abandonne avec
+  « Out of buffer » — message identique dans les deux cas, ce qui m'a fait
+  corriger le mauvais tampon en 0.2.4. Les deux sont maintenant dimensionnés.
+
 ## 0.2.4 — 2026-12-15
 
 - **L'installation automatique fonctionne.** L'échec de la 0.2.1 n'était pas un

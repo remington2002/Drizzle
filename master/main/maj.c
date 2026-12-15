@@ -381,11 +381,14 @@ static void tache_installer(void *arg)
         .url = url,
         .crt_bundle_attach = esp_crt_bundle_attach,
         /* 4096 et pas la valeur par defaut de 512 : GitHub repond par une
-           redirection vers objects.githubusercontent.com dont l'en-tete
-           Location fait pres de 900 octets. Avec 512, esp_http_client repond
-           « Out of buffer » et l'installation echoue sur un ESP_FAIL qui ne
-           dit rien de la cause. */
+           redirection vers objects.githubusercontent.com dont l'URL signee
+           est longue de plusieurs centaines de caracteres.
+           Attention au piege : « Out of buffer » ne parlait PAS des en-tetes
+           de reponse (buffer_size) mais du tampon de REQUETE (buffer_size_tx),
+           qui sert a reecrire la ligne de commande apres la redirection. Les
+           deux sont necessaires -- et le message, lui, ne dit pas lequel. */
         .buffer_size = 4096,
+        .buffer_size_tx = 2048,
         .timeout_ms = 60000,
         .keep_alive_enable = true,
     };
