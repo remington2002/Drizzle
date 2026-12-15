@@ -11,105 +11,204 @@
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_netif.h"
+#include "esp_sleep.h"
+#include "esp_timer.h"
+#include "driver/usb_serial_jtag.h"
 #include "wifi_sta.h"
 #include "sensor.h"
 #include "mqtt_noeud.h"
 #include "decouverte.h"
+#include "bouton.h"
 #include "version.h"
+#include "noeud.h"
 
 static const char *TAG = "node";
 
-/* Vrai si le maitre a repondu a la sonde au demarrage. Sert a distinguer deux
-   pannes : « le maitre a change d'adresse » (il faut oublier et rechercher) et
-   « le maitre est eteint » (il n'y a rien a corriger, on attend). */
-static bool s_adresse_verifiee = false;
+/* ------------------------------------------------------------------ */
+/* Cadence                                                            */
+/* ------------------------------------------------------------------ */
 
-/* Cablage valide sur la AYWHP XD050 (docs/cablage-valide.md) :
- *   Noir  (G) -> GND
- *   Rouge (V) -> 3V3   (alimentation permanente pour l'instant)
- *   Jaune (S) -> GPIO0 (ADC1_CH0)
- * L'alimentation pilotee par GPIO reviendra en Task 6 pour la consommation. */
-#define SENSOR_ADC_GPIO    0
-/* Alimentation pilotee : la sonde resistive tire 35 mA et chauffe si elle reste
-   alimentee, ce qui fait deriver la mesure. On ne l'allume que pendant la
-   lecture. Mettre -1 si le fil rouge est sur 3V3. */
-#define SENSOR_POWER_GPIO  5
-
-/* Calibration : PROVISOIRE, un seul point fiable.
+/* Reveil toutes les 5 minutes.
  *
- * Mesures reelles (sonde alimentee par GPIO5, 2026-12-14) :
- *   a l'air libre       : 0      (les pointes ne conduisent pas du tout)
- *   pot recemment arrose: 2510   (stable 2505-2512)
- *   dans l'eau          : 2511
- *
- * Aucune echelle constructeur ne correspond : la fiche Elecfreaks (0-950) est
- * contredite par ces mesures. C'est une sonde de CONDUCTIVITE, pas d'humidite
- * proportionnelle : hors de tout milieu conducteur elle tombe a zero.
- *
- * Le point sec manque. Tant qu'il n'est pas mesure (laisser le pot secher
- * plusieurs jours sans arroser, puis relever), le pourcentage n'indique qu'une
- * tendance et ne doit pas servir a declencher un arrosage. */
-#define CAL_SEC     0
-#define CAL_HUMIDE  2510
-
-/* Surveille la liaison avec le maitre.
- *
- * Un pot muet n'affiche qu'une LED rouge : l'utilisateur ne peut rien en
- * faire. Si le maitre ne repond plus alors qu'il repondait au demarrage, c'est
- * presque toujours que son bail DHCP a change. On oublie l'adresse et on
- * redemarre une fois : le pot repart en diffusion et le retrouve seul.
- *
- * Un seul redemarrage, et seulement si une adresse avait ete verifiee : un
- * maitre simplement eteint ne doit pas faire redemarrer les pots en boucle,
- * ce serait de la consommation pour rien.
+ * Le pot publiait toutes les 2 s en restant eveille : la radio ne s'eteignait
+ * jamais, soit environ 90 mA en permanence -- quelques heures sur une batterie,
+ * et de la chaleur dans un pot. L'humidite d'une terre change en heures, pas en
+ * secondes : cinq minutes suffisent pour decider d'un arrosage, et le sommeil
+ * profond ramene la consommation a quelques microamperes entre deux reveils.
  */
-static void tache_lien(void *arg)
+#define REVEIL_S            300
+
+/* Mesures prises a chaque reveil, espacees de 250 ms.
+ *
+ * Huit mesures en deux secondes remplacent la moyenne glissante de 15 mesures
+ * sur 30 s d'avant : le role est le meme -- ne pas laisser un pic de bruit
+ * ouvrir une pompe -- mais il n'y a plus de fenetre glissante a maintenir en
+ * memoire entre deux sommeils, puisque la memoire est effacee a chaque reveil.
+ */
+#define NB_MESURES          8
+#define ESPACEMENT_MS       250
+
+/* Attente maximale de la connexion MQTT apres le Wi-Fi. Au-dela, on publie
+   quand meme ce qu'on peut et on retourne dormir : un pot qui reste eveille
+   parce que le broker traine viderait sa batterie pour rien. */
+#define MQTT_ATTENTE_MS     6000
+
+/* Duree d'affichage de la LED a chaque reveil. La LED dit une seule chose --
+   « je joins le maitre ou non » -- et elle doit le dire sans rester allumee :
+   une WS2812 en veille permanente se voit dans un salon la nuit et coute plus
+   cher que tout le reste du cycle.
+ */
+#define LED_MS              400
+
+/* ------------------------------------------------------------------ */
+/* Garde d'arrosage                                                   */
+/* ------------------------------------------------------------------ */
+
+/* Fin de la periode pendant laquelle le sommeil est interdit, en ms depuis le
+   demarrage. 0 = rien en cours.
+ *
+ * REGLE DU PROJET : le noeud ne dort JAMAIS pendant qu'une pompe tourne. Un
+ * arrosage interrompu par un sommeil ne reprend pas tout seul, et la plante
+ * recoit une fraction de ce qui etait decide -- sans que personne ne le sache,
+ * puisque du point de vue du maitre la commande a bien ete envoyee.
+ *
+ * Le module de pompe appellera noeud_garder_eveille(duree_ms) au demarrage de
+ * chaque arrosage. Tant que la pompe n'est pas cablee, personne ne l'appelle :
+ * la garde est en place, pas contournee.
+ */
+static volatile int64_t s_eveil_jusqua_ms = 0;
+
+static int64_t maintenant_ms(void)
 {
-    (void)arg;
-    int echecs = 0;
-    int tours_sans_adresse = 0;
+    return esp_timer_get_time() / 1000;
+}
 
-    for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(15000));
-        if (mqtt_noeud_connecte()) {
-            echecs = 0;
-            tours_sans_adresse = 0;
-            continue;
+void noeud_garder_eveille(int duree_ms)
+{
+    int64_t fin = maintenant_ms() + duree_ms;
+    if (fin > s_eveil_jusqua_ms) {
+        s_eveil_jusqua_ms = fin;
+    }
+}
+
+/* Attend la fin d'un arrosage en cours avant d'autoriser le sommeil. */
+static void attendre_fin_arrosage(void)
+{
+    while (s_eveil_jusqua_ms > maintenant_ms()) {
+        vTaskDelay(pdMS_TO_TICKS(200));
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Un cycle de reveil                                                 */
+/* ------------------------------------------------------------------ */
+
+/* Mesure : la sonde est alimentee le temps de la lecture (sensor_lire_brut
+   s'en charge), ce qui evite qu'elle chauffe et fasse deriver la mesure. */
+static bool mesurer(uint16_t *brut_out, int *pct_out, int *brut_lisse_out, int *pct_lisse_out)
+{
+    uint32_t somme = 0;
+    int n = 0;
+    uint16_t dernier = 0;
+
+    for (int i = 0; i < NB_MESURES; i++) {
+        uint16_t brut = 0;
+        esp_err_t err = sensor_lire_brut(&brut);
+        if (err == ESP_OK) {
+            somme += brut;
+            dernier = brut;
+            n++;
+        } else {
+            /* La cause exacte, pas seulement « echec » : apres un reveil de
+               sommeil profond, un ADC qui refuse et une sonde hors plage se
+               ressemblent de l'exterieur et n'ont pas le meme remede. */
+            ESP_LOGW(TAG, "lecture %d : %s", i, esp_err_to_name(err));
         }
+        if (i + 1 < NB_MESURES) {
+            vTaskDelay(pdMS_TO_TICKS(ESPACEMENT_MS));
+        }
+    }
 
-        /* Aucune adresse trouvee au demarrage : le maitre n'etait pas la.
-           Ce cas est banal -- une coupure de courant rallume les deux
-           boitiers dans un ordre quelconque. Sans cette nouvelle recherche,
-           le pot restait muet jusqu'a sa propre coupure suivante, alors que
-           le maitre etait revenu depuis longtemps. Une tentative toutes les
-           5 min : chercher plus souvent ne ferait que reveiller la radio. */
-        if (!s_adresse_verifiee) {
-            if (++tours_sans_adresse < 20) {
-                continue;
-            }
-            tours_sans_adresse = 0;
-            char hote[16] = {0};
-            if (decouverte_maitre(hote, sizeof hote) == ESP_OK) {
-                ESP_LOGW(TAG, "maitre apparu depuis le demarrage : %s", hote);
-                s_adresse_verifiee = true;
-                echecs = 0;
-                esp_err_t merr = mqtt_noeud_demarrer(hote);
-                if (merr != ESP_OK) {
-                    ESP_LOGW(TAG, "MQTT indisponible : %s", esp_err_to_name(merr));
+    if (n == 0) {
+        return false;
+    }
+    uint16_t lisse = (uint16_t)(somme / (uint32_t)n);
+    *brut_out = dernier;
+    *pct_out = sensor_brut_vers_pct(dernier);
+    *brut_lisse_out = lisse;
+    *pct_lisse_out = sensor_brut_vers_pct(lisse);
+    return true;
+}
+
+static void cycle(void)
+{
+    uint16_t brut = 0;
+    int pct = -1, lisse = 0, pct_lisse = -1;
+    bool mesure_ok = mesurer(&brut, &pct, &lisse, &pct_lisse);
+
+    if (mesure_ok) {
+        ESP_LOGI(TAG, "brut=%4u (%3d%%)  moy2s=%4d (%3d%%)", brut, pct, lisse, pct_lisse);
+    } else {
+        /* Se taire ferait passer un fil debranche pour un boitier eteint. On
+           publie -1, qui veut dire « je suis la, ma sonde ne repond pas ». */
+        ESP_LOGE(TAG, "mesure impossible");
+    }
+
+    /* Etat du reseau : c'est la seule chose que la LED dit. */
+    wifi_sta_resultat_t wifi = wifi_sta_connecter();
+    led_etat(wifi == WIFI_STA_CONNECTE ? LED_RESEAU_OK : LED_RESEAU_PERDU);
+
+    if (wifi == WIFI_STA_CONNECTE) {
+        char hote[16] = { 0 };
+        if (decouverte_maitre(hote, sizeof hote) == ESP_OK) {
+            if (mqtt_noeud_demarrer(hote) == ESP_OK) {
+                /* Attente bornee : le client se connecte en tache de fond. */
+                int64_t limite = maintenant_ms() + MQTT_ATTENTE_MS;
+                while (!mqtt_noeud_connecte() && maintenant_ms() < limite) {
+                    vTaskDelay(pdMS_TO_TICKS(100));
                 }
+                mqtt_noeud_publier(pct, brut, pct_lisse, lisse, false);
             } else {
-                ESP_LOGW(TAG, "toujours aucun maitre : nouvelle tentative dans 5 min");
+                ESP_LOGW(TAG, "MQTT indisponible");
             }
-            continue;
+        } else {
+            ESP_LOGW(TAG, "aucun maitre trouve");
         }
+    } else {
+        ESP_LOGW(TAG, "reseau injoignable : rien publie, on redort");
+    }
 
-        if (++echecs < 4) {
-            continue;   /* 60 s de silence avant de conclure */
+    /* La LED s'eteint explicitement : en sommeil profond la broche n'est plus
+       pilotee, et une WS2812 garde sa derniere couleur. */
+    vTaskDelay(pdMS_TO_TICKS(LED_MS));
+    led_etat(LED_ETEINTE);
+}
+
+/* ------------------------------------------------------------------ */
+/* Mode banc                                                          */
+/* ------------------------------------------------------------------ */
+
+/* Boucle utilisee quand un cable USB est branche : mesure toutes les 2 s et
+   publication, sans jamais dormir.
+ *
+ * Pourquoi ne pas simplement sauter le sommeil et s'arreter : un boitier qui ne
+ * mesure plus pendant qu'on le regarde sur la table est indistinguishable d'un
+ * boitier en panne. Le banc doit montrer ce que montrera le terrain -- une
+ * mesure qui evolue -- avec seulement la cadence de la table.
+ */
+static void boucle_de_banc(void)
+{
+    while (true) {
+        uint16_t brut = 0;
+        int pct = -1, lisse = 0, pct_lisse = -1;
+        if (mesurer(&brut, &pct, &lisse, &pct_lisse)) {
+            ESP_LOGI(TAG, "brut=%4u (%3d%%)  moy2s=%4d (%3d%%)", brut, pct, lisse, pct_lisse);
+            mqtt_noeud_publier(pct, brut, pct_lisse, lisse, false);
+        } else {
+            ESP_LOGE(TAG, "mesure impossible");
+            mqtt_noeud_publier(-1, 0, -1, 0, false);
         }
-        ESP_LOGW(TAG, "maitre muet depuis 60 s : adresse oubliee, redemarrage");
-        decouverte_oublier();
-        vTaskDelay(pdMS_TO_TICKS(300));
-        esp_restart();
+        vTaskDelay(pdMS_TO_TICKS(2000));
     }
 }
 
@@ -124,18 +223,15 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(err);
 
-    /* LED d'etat : la seule chose que l'utilisateur voit du noeud. Rouge fixe
-       tant qu'il ne joint pas le maitre ; bleu respirant si le point d'acces
-       s'ouvre ; vert fixe des que le broker repond. */
     if (led_demarrer() != ESP_OK) {
         ESP_LOGW(TAG, "LED d'etat indisponible, le reste fonctionne");
     } else {
         led_etat(LED_RESEAU_PERDU);
     }
 
-    /* Premier demarrage ou Wi-Fi efface : on ouvre le point d'acces.
-       L'utilisateur se connecte depuis son telephone, saisit le Wi-Fi de la
-       maison, le boitier redemarre tout seul. */
+    /* Premier demarrage ou Wi-Fi efface : point d'acces. C'est la SEULE
+       situation ou le boitier reste eveille sans limite, et elle est voulue --
+       un pot qui dort pendant qu'on le configure serait infernal. */
     prov_etat_t etat;
     prov_etat(&etat);
     if (!etat.provisionne) {
@@ -146,118 +242,67 @@ void app_main(void)
         if (perr != ESP_OK) {
             ESP_LOGE(TAG, "prov_demarrer : %s", esp_err_to_name(perr));
         }
-        /* L'AP tourne jusqu'a ce que l'utilisateur valide : la page redemarre
-           la carte, donc on ne rend jamais la main ici. */
         while (true) {
             vTaskDelay(pdMS_TO_TICKS(10000));
         }
     }
     ESP_LOGI(TAG, "Wi-Fi enregistre : '%s'", etat.ssid);
 
-    /* Connexion au Wi-Fi de la maison. Bloquant le temps d'obtenir une IP.
-       En cas d'echec on continue quand meme : le noeud mesure et arrose sur
-       ses seuils locaux, puis retentera au prochain cycle. Un pot qui ne se
-       connecte pas ne doit pas cesser d'arroser. */
-    wifi_sta_resultat_t wifi = wifi_sta_connecter();
-    switch (wifi) {
-    case WIFI_STA_CONNECTE:
-        ESP_LOGI(TAG, "reseau joignable, IP %s", wifi_sta_ip());
-        break;
-    case WIFI_STA_PAS_DE_CONFIG:
-        ESP_LOGW(TAG, "aucun Wi-Fi : fonctionnement en autonome");
-        break;
-    case WIFI_STA_MOT_DE_PASSE:
-        ESP_LOGE(TAG, "mot de passe Wi-Fi refuse : reconfigurer le pot");
-        break;
-    case WIFI_STA_INTROUVABLE:
-        ESP_LOGW(TAG, "Wi-Fi '%s' introuvable : hors de portee ?",
-                 wifi_sta_ssid());
-        break;
-    case WIFI_STA_TIMEOUT:
-    default:
-        ESP_LOGW(TAG, "Wi-Fi injoignable : fonctionnement en autonome");
-        break;
-    }
-
-    /* Adresse du maitre : demandee au reseau, jamais ecrite ici. Le bail DHCP
-       d'une box n'est pas garanti stable ; un pot muet parce que le maitre a
-       change d'adresse serait incomprehensible pour l'utilisateur. */
-    if (wifi == WIFI_STA_CONNECTE) {
-        char hote[16] = {0};
-        esp_err_t derr = decouverte_maitre(hote, sizeof hote);
-        s_adresse_verifiee = (derr == ESP_OK);
-        if (derr == ESP_OK) {
-            esp_err_t merr = mqtt_noeud_demarrer(hote);
-            if (merr != ESP_OK) {
-                ESP_LOGW(TAG, "MQTT indisponible : %s", esp_err_to_name(merr));
-            }
-        } else {
-            ESP_LOGW(TAG, "aucun maitre trouve : le pot mesure et arrose seul");
-        }
-        /* Appairage : le pot attend un appui long sur son bouton, puis demande
-           ses identifiants au maitre. Il n'a pas besoin du Wi-Fi pour cette
-           etape, mais il en a besoin pour joindre le maitre. */
-        if (appairage_noeud_demarrer() != ESP_OK) {
-            ESP_LOGW(TAG, "surveillance d'appairage indisponible");
-        }
-    }
-
     sensor_config_t cfg = {
-        .adc_gpio = SENSOR_ADC_GPIO,
-        .power_gpio = SENSOR_POWER_GPIO,
+        .adc_gpio = 0,             /* broche 0 = seul ADC valide sur cette carte */
+        .power_gpio = 5,           /* alimentation pilotee : la sonde chauffe si elle reste alimentee */
         .inverse = true,           /* Octopus EF04027 : la valeur monte en s'humidifiant */
-        .cal_sec = CAL_SEC,
-        .cal_humide = CAL_HUMIDE,
+        .cal_sec = 0,              /* point sec non mesure : le % n'est qu'une tendance */
+        .cal_humide = 2510,
     };
-
     err = sensor_init(&cfg);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "sensor_init : %s", esp_err_to_name(err));
         return;
     }
 
-    xTaskCreate(tache_lien, "lien", 3072, NULL, 1, NULL);
+    bouton_init();
 
-    /* Moyenne glissante sur 15 mesures (30 s) : si le signal a une composante
-       lente stable sous le bruit, c'est elle qui nous interesse pour les seuils. */
-    #define FENETRE 15
-    static uint16_t hist[FENETRE];
-    static int n_hist = 0;
-    static int i_hist = 0;
+    cycle();
 
-    while (true) {
-        uint16_t brut = 0;
-        err = sensor_lire_brut(&brut);
-        if (err == ESP_OK) {
-            hist[i_hist] = brut;
-            i_hist = (i_hist + 1) % FENETRE;
-            if (n_hist < FENETRE) n_hist++;
-
-            uint32_t somme = 0;
-            for (int i = 0; i < n_hist; i++) somme += hist[i];
-            uint16_t lisse = (uint16_t)(somme / n_hist);
-
-            uint8_t pct = sensor_brut_vers_pct(brut);
-            uint8_t pct_lisse = sensor_brut_vers_pct(lisse);
-            ESP_LOGI(TAG, "brut=%4u (%3u%%)  moy30s=%4u (%3u%%)", brut, pct, lisse, pct_lisse);
-
-            /* On publie les deux valeurs, et chacune a son usage :
-               - l'instantane fait vivre l'affichage (une vraie variation se
-                 voit tout de suite) ;
-               - la moyenne sur 30 s porte la decision, pour qu'un pic de bruit
-                 ne declenche pas une pompe.
-               Ne publier que la moyenne transformait chaque changement reel en
-               escalier de 15 marches : une remontee de 0 a 98 % s'affichait
-               par bonds de 6 points toutes les deux secondes. */
-            mqtt_noeud_publier(pct, brut, pct_lisse, lisse, false);
-        } else {
-            ESP_LOGE(TAG, "mesure impossible : %s", esp_err_to_name(err));
-            /* Se taire ferait passer un fil debranche pour un boitier eteint :
-               le maitre afficherait « plus de signal » et l'utilisateur
-               chercherait le Wi-Fi. On publie donc une mesure a -1, qui veut
-               dire « je suis la, ma sonde ne repond pas ». */
-            mqtt_noeud_publier(-1, 0, -1, 0, false);
+    /* Appairage : le geste doit etre fait PENDANT l'eveil, sinon il n'a pas de
+       sens -- une fenetre qui s'ouvrirait en sommeil ne repondrait a personne.
+       On laisse donc deux secondes pour un appui de 1,5 s. */
+    if (bouton_attendre_long(1500, 2000)) {
+        ESP_LOGW(TAG, "appui long : mode appairage 60 s");
+        led_etat(LED_APPAIRAGE);
+        if (appairage_noeud_demarrer() != ESP_OK) {
+            ESP_LOGW(TAG, "surveillance d'appairage indisponible");
         }
-        vTaskDelay(pdMS_TO_TICKS(2000));
+        vTaskDelay(pdMS_TO_TICKS(60000));
     }
+
+    /* MODE BANC : tant que le cable USB est branche, le noeud ne dort pas.
+     *
+     * Sur cette carte l'USB passe par le peripherique USB-Serial-JTAG du C6, qui
+     * s'eteint en sommeil profond : le port COM disparait de l'ordinateur, le
+     * journal devient illisible et le boitier n'est plus flashable. Un pot qu'on
+     * ne peut plus reprendre sans aller debrancher le cable est un pot qu'on ne
+     * developpe plus.
+     *
+     * Le sommeil ne s'engage donc que sur une alimentation sans donnees -- ce
+     * qui est exactement le cas reel : un pot dans un pot de fleurs n'a pas de
+     * cable USB. Sur la table, on garde la mesure toutes les 2 s, comme avant.
+     */
+    if (usb_serial_jtag_is_connected()) {
+        ESP_LOGW(TAG, "USB connecte : mode banc, la mesure continue, pas de sommeil");
+        boucle_de_banc();
+    }
+
+    /* Le sommeil ne prend jamais un arrosage en cours. */
+    attendre_fin_arrosage();
+
+    led_etat(LED_ETEINTE);
+    ESP_LOGI(TAG, "sommeil %d s (reveil par le bouton possible)", REVEIL_S);
+
+    /* Reveil par le bouton : sans cela, appuyer sur un pot endormi ne ferait
+       rien du tout, et l'utilisateur conclurait que le boitier est mort. */
+    esp_deep_sleep_enable_gpio_wakeup(1ULL << BOUTON_GPIO, ESP_GPIO_WAKEUP_GPIO_LOW);
+    esp_sleep_enable_timer_wakeup((uint64_t)REVEIL_S * 1000000ULL);
+    esp_deep_sleep_start();
 }

@@ -18,6 +18,18 @@
 #include "master.h"
 #include "pots.h"
 #include "maj.h"
+
+/* Silence tolere avant de declarer un pot muet : trois reveils manques.
+ *
+ * Un pot reveille toutes les 5 minutes et dort entre-temps : 60 s de silence est
+ * son etat NORMAL, pas une panne. Assez long pour absorber un redemarrage de box
+ * ou une tache lente, assez court pour que « muet » veuille encore dire quelque
+ * chose.
+ *
+ * Couplage assume : cette valeur suit REVEIL_S du firmware du noeud. Le jour ou
+ * l'intervalle devient reglable par pot, le pot devra l'annoncer dans sa mesure
+ * plutot que de le laisser deviner ici. */
+#define POT_SILENCE_MAX_MS (15 * 60 * 1000)
 #include "version.h"
 #include "config.h"
 #include "decide.h"
@@ -383,10 +395,18 @@ static esp_err_t api_etat(httpd_req_t *req)
         if (i > 0) {
             p += snprintf(json + p, sizeof(json) - p, ",");
         }
-        /* 60000 ms = deux fois l'intervalle de mesure : au-dela, le pot est
-           considere muet et l'interface doit le dire plutot qu'afficher une
-           valeur perimee comme si elle etait fraiche. */
-        bool muet = (maintenant - copie[i].vu_ms) > 60000;
+        /* Silence tolere avant de declarer un pot muet.
+         *
+         * Un pot reveille toutes les 5 minutes et dort entre-temps : 60 s de
+         * silence est son etat NORMAL, pas une panne. On tolere trois reveils
+         * manques (15 min) -- assez pour absorber un redemarrage de box ou une
+         * tache lente, assez court pour que « muet » veuille encore dire quelque
+         * chose.
+         *
+         * Couplage assume : cette valeur suit REVEIL_S du firmware du noeud. Le
+         * jour ou l'intervalle devient reglable par pot, il faudra que le pot
+         * l'annonce dans sa mesure plutot que de le deviner ici. */
+        bool muet = (maintenant - copie[i].vu_ms) > POT_SILENCE_MAX_MS;
         const char *act = copie[i].action == ACTION_ARROSER ? "arrose"
                         : copie[i].action == ACTION_SKIP_MAJ ? "skip" : "rien";
         /* Age en secondes : c'est la donnee qui reste juste meme sans heure

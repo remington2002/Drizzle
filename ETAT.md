@@ -104,6 +104,30 @@ testable pour de vrai.
 - Releases publiées : `v0.1.0`, `v0.1.1` (verrou d'arrosage), `v0.1.2`
   (détection de version qui ne dépend plus de la taille de la réponse).
   Le maître installé est en `0.1.2` et se dit « à jour » sur les trois.
+## Sommeil du pot (fait)
+
+Le pot ne publie plus toutes les 2 s en restant eveille : il se reveille toutes
+les **5 minutes**, mesure huit fois en deux secondes, publie, puis dort.
+Compte tenu de la radio qui ne s'eteignait jamais, c'est le poste de
+consommation numero un du produit.
+
+- **Verifie sur la carte** : deux mesures a 300 s d'ecart, valeur juste (96 %).
+- **USB connecte = jamais de sommeil**, et c'est structurant : sur cette carte
+  l'USB passe par l'USB-Serial-JTAG du C6, qui s'eteint en sommeil profond. Le
+  port COM disparait alors de l'ordinateur -- plus de journal, plus de flash,
+  plus d'appairage sans debrancher le cable. Un cable branche veut dire « banc
+  de test » : mesure toutes les 2 s, port disponible en permanence.
+- **Garde d'arrosage** : `noeud_garder_eveille(ms)` (node/main/noeud.h). La
+  pompe l'appellera au demarrage de chaque arrosage. Tant qu'elle n'est pas
+  cablee, personne ne l'appelle -- la garde existe, elle n'est pas contournee.
+- **Cote maitre** : un pot muet l'est apres 15 min (trois reveils manques), et
+  non plus 60 s. 60 s de silence est desormais son etat normal.
+
+Reste a verifier : le comportement sur une alimentation sans donnees (chargeur
+5 V). `usb_serial_jtag_is_connected()` doit alors renvoyer faux -- si un
+chargeur le fait passer pour un ordinateur, le pot ne dormira jamais sur
+batterie. A eprouver avec un chargeur, pas avec le PC.
+
 - **Installation automatisée depuis la 0.2.5** : bouton « Installer », l'image
   est écrite dans l'autre slot, le boîtier redémarre et confirme son image.
   Vérifié sur la carte (0.2.4 → 0.2.5 écrite sur `ota_1`, redémarrage, journal
