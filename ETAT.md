@@ -84,6 +84,16 @@ testable pour de vrai.
   (les contrôles du catalogue ont suivi la donnée : elle vit dans le JSON, plus dans une table C)
 - Dépôt public : `github.com/remington2002/Drizzle`
 
+## Décisions en attente d'implémentation
+
+- **Découverte des pots (carte « nouveau pot détecté » du mockup)** : à faire
+  **après** l'installation OTA. Méthode retenue : scan Wi-Fi déclenché par un
+  bouton, borné en durée, lancé dans une tâche de fond et interrogé par la page
+  toutes les secondes (aucune requête en vol pendant le scan). Le maître passe
+  en APSTA comme le fait déjà `arrosage_prov` : le point d'accès reste actif,
+  la page reste joignable. Le mockup ne doit pas être pris pour la réalité :
+  `docs/mockup-maitre.html` décrit une interface qui n'existe pas encore.
+
 ## Versionnement et publication
 
 - La version vit dans `components/arrosage_common/include/version.h` ; le tag
