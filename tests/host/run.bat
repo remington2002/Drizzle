@@ -16,9 +16,10 @@ call "%VCVARS%" >nul 2>&1
 REM vcvars change le repertoire courant : tous les chemins sont absolus.
 set P=%RACINE:\=/%
 
-set SRC=%P%/main/test_main.c %P%/main/test_decide.c
+set SRC=%P%/main/test_main.c %P%/main/test_decide.c %P%/main/test_json.c
 set SRC=%SRC% %P%/stubs/adc_stub.c %P%/stubs/cjson_stub.c %P%/stubs/esp_err_stub.c
 set SRC=%SRC% %P%/stubs/nvs_stub.c %P%/stubs/mbedtls/md_stub.c
+set SRC=%SRC% %P%/../../components/arrosage_common/json.c
 set SRC=%SRC% %P%/../../components/arrosage_config/config.c
 set SRC=%SRC% %P%/../../components/arrosage_auth/auth.c
 set SRC=%SRC% %P%/../../components/arrosage_sensor/sensor.c
@@ -33,6 +34,7 @@ if not exist "%OUT%" mkdir "%OUT%"
 if not exist "%OUT%" mkdir "%OUT%"
 
 set INC=/I %P% /I %P%/stubs
+set INC=%INC% /I %P%/../../components/arrosage_common/include
 set INC=%INC% /I %P%/../../components/arrosage_config/include
 set INC=%INC% /I %P%/../../components/arrosage_auth/include
 set INC=%INC% /I %P%/../../components/arrosage_sensor/include

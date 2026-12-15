@@ -4,6 +4,17 @@
 int unity_tests_run = 0;
 int unity_tests_failed = 0;
 
+/* Tests definis dans test_json.c : echappement des chaines JSON. */
+void test_json_laisse_le_texte_simple(void);
+void test_json_echappe_les_guillemets(void);
+void test_json_echappe_l_antislash(void);
+void test_json_echappe_sauts_de_ligne(void);
+void test_json_echappe_les_caracteres_de_commande(void);
+void test_json_tronque_sans_couper_une_sequence(void);
+void test_json_taille_un_donne_une_chaine_vide(void);
+void test_json_source_nulle(void);
+void test_json_longueur_apres_echappement(void);
+
 /* Tests definis dans test_decide.c : decision d'arrosage. */
 void test_decide_arrose_sous_le_seuil(void);
 void test_decide_arrose_exactement_au_seuil(void);
@@ -733,6 +744,16 @@ static int run_all(void)
     RUN_TEST(test_decide_n_arrose_pas_sol_trempe);
     RUN_TEST(test_decide_maj_prioritaire_sur_arrosage);
     RUN_TEST(test_decide_maj_ne_declenche_pas_d_arrosage);
+
+    RUN_TEST(test_json_laisse_le_texte_simple);
+    RUN_TEST(test_json_echappe_les_guillemets);
+    RUN_TEST(test_json_echappe_l_antislash);
+    RUN_TEST(test_json_echappe_sauts_de_ligne);
+    RUN_TEST(test_json_echappe_les_caracteres_de_commande);
+    RUN_TEST(test_json_tronque_sans_couper_une_sequence);
+    RUN_TEST(test_json_taille_un_donne_une_chaine_vide);
+    RUN_TEST(test_json_source_nulle);
+    RUN_TEST(test_json_longueur_apres_echappement);
 
     UNITY_END();
 }

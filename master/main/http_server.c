@@ -6,6 +6,7 @@
 #include "cJSON.h"
 #include "esp_log.h"
 #include "appairage.h"
+#include "json.h"
 #include "led.h"
 #include "secrets.h"
 #include "esp_err.h"
@@ -249,6 +250,14 @@ static int boitier_json(char *dest, size_t taille)
         snprintf(dispo_json, sizeof(dispo_json), "null");
     }
 
+    /* Le message d'erreur d'installation peut venir d'une bibliotheque et
+       contenir n'importe quoi ; la raison du verrou, elle, est interne mais
+       passe par le meme chemin pour que personne n'ait a y penser. */
+    char erreur_json[128];
+    char raison_json[96];
+    json_echapper(maj_erreur_installation(), erreur_json, sizeof erreur_json);
+    json_echapper(maj_verrou_raison(), raison_json, sizeof raison_json);
+
     int n = snprintf(dest, taille,
                      "\"maj\":{\"auto\":%s,\"jours\":%u,\"heure\":%u,"
                      "\"verifie_s\":%lld,\"dispo\":%s,\"distante\":\"%s\","
@@ -261,9 +270,9 @@ static int boitier_json(char *dest, size_t taille)
                      dispo_json,
                      maj_version_distante(),
                      maj_installation_en_cours() ? "true" : "false",
-                     maj_erreur_installation(),
+                     erreur_json,
                      maj_arrosage_verrouille() ? "true" : "false",
-                     maj_verrou_raison());
+                     raison_json);
     if (n <= 0 || n >= (int)taille) {
         return 0;
     }
@@ -304,19 +313,26 @@ static esp_err_t api_etat(httpd_req_t *req)
            absolue. L'epoch est la pour l'affichage, pas pour le calcul. */
         int64_t age_s = (maintenant - copie[i].vu_ms) / 1000;
         int64_t en_ligne_s = (maintenant - copie[i].premiere_vue_ms) / 1000;
+        /* Nom et etiquette passent par l'echappeur : ils viennent du pot et du
+           catalogue, donc d'ailleurs. Un guillemet la-dedans rendrait la
+           reponse entiere invalide, et l'interface n'afficherait plus RIEN. */
+        char nom_json[64];
+        char etiquette_json[96];
+        json_echapper(copie[i].nom, nom_json, sizeof nom_json);
+        json_echapper(copie[i].etiquette, etiquette_json, sizeof etiquette_json);
         p += snprintf(json + p, sizeof(json) - p,
                       "{\"nom\":\"%s\",\"humidite\":%d,\"brut\":%d,"
                       "\"humidite_lissee\":%d,\"arrosage\":%s,\"muet\":%s,"
                       "\"sonde_hs\":%s,\"espece_id\":%d,"
                       "\"espece_nom\":\"%s\",\"action\":\"%s\","
                       "\"age_s\":%lld,\"epoch_ms\":%lld,\"en_ligne_s\":%lld}",
-                      copie[i].nom, copie[i].humidite, copie[i].brut,
+                      nom_json, copie[i].humidite, copie[i].brut,
                       copie[i].humidite_lissee,
                       copie[i].arrosage ? "true" : "false",
                       muet ? "true" : "false",
                       copie[i].sonde_hs ? "true" : "false",
                       copie[i].configure ? (int)copie[i].cfg.espece_id : -1,
-                      copie[i].etiquette,
+                      etiquette_json,
                       act,
                       (long long)(age_s < 0 ? 0 : age_s),
                       (long long)copie[i].vu_epoch_ms,
@@ -727,10 +743,12 @@ static esp_err_t api_journal(httpd_req_t *req)
             snprintf(quand, sizeof quand, "%02d/%02d %02d:%02d",
                      tm.tm_mday, tm.tm_mon + 1, tm.tm_hour, tm.tm_min);
         }
-        char ligne[128];
+        char texte_json[160];
+        json_echapper(entrees[i].texte, texte_json, sizeof texte_json);
+        char ligne[224];
         int l = snprintf(ligne, sizeof ligne,
                          "%s{\"quand\":\"%s\",\"texte\":\"%s\"}",
-                         i ? "," : "", quand, entrees[i].texte);
+                         i ? "," : "", quand, texte_json);
         if (l <= 0 || l >= (int)sizeof ligne) {
             continue;
         }

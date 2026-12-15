@@ -35,6 +35,20 @@ extern int unity_tests_failed;
     } \
 } while (0)
 
+/* Compare deux chaines C. Ajoute ici parce que c'est l'assertion dont on a
+   besoin des qu'on teste une fonction de formatage : sans elle on ecrit des
+   TEST_ASSERT(strcmp(...) == 0), qui affichent « attendu vrai, obtenu faux »
+   et n'apprennent rien sur la difference. */
+#define TEST_ASSERT_EQUAL_STRING(expected, actual) do { \
+    const char *_e = (expected), *_a = (actual); \
+    if (_e == NULL || _a == NULL || strcmp(_e, _a) != 0) { \
+        printf("  FAIL %s:%d: attendu \"%s\", obtenu \"%s\"\n", \
+               __FILE__, __LINE__, _e ? _e : "(nul)", _a ? _a : "(nul)"); \
+        unity_tests_failed++; \
+        return; \
+    } \
+} while (0)
+
 #define TEST_ASSERT_FALSE(cond) do { \
     if ((cond)) { \
         printf("  FAIL %s:%d: attendu faux, obtenu vrai (%s)\n", \
