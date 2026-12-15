@@ -57,12 +57,6 @@ int appairage_secondes_restantes(void)
     return (int)(reste / 1000);
 }
 
-void appairage_fermer_fenetre(void)
-{
-    s_fenetre_fin_ms = 0;
-    led_etat(LED_RESEAU_OK);
-}
-
 /* Tache de fond : attend un appui LONG sur le bouton du maitre et ouvre la
    fenetre. Appui long et non double : appairer est une action deliberee,
    distincte de « je veux reconfigurer le Wi-Fi ». */

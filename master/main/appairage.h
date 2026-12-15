@@ -48,8 +48,5 @@ bool appairage_fenetre_ouverte(void);
 /** Secondes restantes, 0 si fermee. */
 int appairage_secondes_restantes(void);
 
-/** Ferme la fenetre immediatement. */
-void appairage_fermer_fenetre(void);
-
 /** Lance l'attente du geste sur le bouton du maitre. */
 esp_err_t appairage_demarrer(void);

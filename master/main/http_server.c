@@ -118,6 +118,36 @@ static void recalculer_actions(void)
     xSemaphoreGive(s_verrou);
 }
 
+/* Reponse d'erreur JSON, ecrite a UN seul endroit.
+ *
+ * Il y avait vingt-deux copies de « {"ok":false,"erreur":"..."} » a la main :
+ * vingt-deux occasions d'oublier une accolade ou d'echapper un guillemet, et
+ * une reponse invalide ne casse pas seulement l'appel en cours -- elle casse
+ * l'analyse JSON cote page, donc l'affichage entier.
+ *
+ * @param statut statut HTTP ("400 Bad Request"), ou NULL pour laisser celui
+ *               par defaut
+ * @param code   identifiant court, sans guillemet ni antislash (il est insere
+ *               tel quel dans la chaine JSON)
+ */
+static esp_err_t repondre_erreur(httpd_req_t *req, const char *statut, const char *code)
+{
+    if (statut != NULL) {
+        httpd_resp_set_status(req, statut);
+    }
+    char corps[96];
+    int n = snprintf(corps, sizeof(corps),
+                     "{\"ok\":false,\"erreur\":\"%s\"}", code);
+    if (n <= 0 || n >= (int)sizeof(corps)) {
+        /* Le code fourni est trop long : c'est une erreur de programmation,
+           pas une erreur de requete. On repond quand meme quelque chose de
+           valide plutot que de tronquer une chaine JSON. */
+        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"code trop long\"}");
+    }
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, corps);
+}
+
 esp_err_t etat_maj(const char *nom, int humidite, int brut,
                    int humidite_lissee, int brut_lisse, bool arrosage)
 {
@@ -195,6 +225,51 @@ static esp_err_t page_index(httpd_req_t *req)
 /* API                                                               */
 /* ---------------------------------------------------------------- */
 
+/* Etat du boitier : mises a jour et verrou d'arrosage, en UN seul endroit.
+ *
+ * Ces champs apparaissaient dans deux reponses (/api/etat et /api/reglages),
+ * ecrits independamment. C'est exactement comme ca que j'ai modifie la
+ * mauvaise reponse en croyant modifier l'autre, et perdu une heure a reflasher
+ * pour rien. Une seule fonction, deux appelants, et l'oubli devient impossible.
+ *
+ * Ecrit, sans accolade de document :
+ *   "maj":{...},"arrosage":{"verrouille":...,"raison":"..."}
+ *
+ * @return nombre d'octets ecrits (comme snprintf), 0 si ca ne tient pas
+ */
+static int boitier_json(char *dest, size_t taille)
+{
+    const char *dispo = maj_version_disponible();
+    char dispo_json[32];
+    if (dispo != NULL) {
+        snprintf(dispo_json, sizeof(dispo_json), "\"%s\"", dispo);
+    } else {
+        /* null et « a jour » ne veulent pas dire la meme chose : l'interface
+           doit pouvoir distinguer « aucune release » de « rien de neuf ». */
+        snprintf(dispo_json, sizeof(dispo_json), "null");
+    }
+
+    int n = snprintf(dest, taille,
+                     "\"maj\":{\"auto\":%s,\"jours\":%u,\"heure\":%u,"
+                     "\"verifie_s\":%lld,\"dispo\":%s,\"distante\":\"%s\","
+                     "\"installation\":{\"en_cours\":%s,\"erreur\":\"%s\"}},"
+                     "\"arrosage\":{\"verrouille\":%s,\"raison\":\"%s\"}",
+                     reglages_maj_auto() ? "true" : "false",
+                     (unsigned)reglages_maj_jours(),
+                     (unsigned)reglages_maj_heure(),
+                     (long long)maj_derniere_verification_s(),
+                     dispo_json,
+                     maj_version_distante(),
+                     maj_installation_en_cours() ? "true" : "false",
+                     maj_erreur_installation(),
+                     maj_arrosage_verrouille() ? "true" : "false",
+                     maj_verrou_raison());
+    if (n <= 0 || n >= (int)taille) {
+        return 0;
+    }
+    return n;
+}
+
 static esp_err_t api_etat(httpd_req_t *req)
 {
     /* Instantane sous verrou, puis serialisation hors verrou : tenir le verrou
@@ -247,28 +322,19 @@ static esp_err_t api_etat(httpd_req_t *req)
                       (long long)copie[i].vu_epoch_ms,
                       (long long)(en_ligne_s < 0 ? 0 : en_ligne_s));
     }
-    /* Version installee et version disponible : l'interface peut ainsi dire
-       "une mise a jour existe" sans interroger le reseau elle-meme.
-       Deux snprintf plutot qu'un format a %s conditionnels : un format qui
-       change de forme selon les donnees est le meilleur moyen d'oublier un
-       guillemet et de servir un JSON invalide. */
-    const char *dispo = maj_version_disponible();
-    const char *distante = maj_version_distante();
-    /* distante = ce que GitHub publie, meme si c'est la meme version que la
-       notre. Sans elle, « aucune release » et « a jour » s'affichaient pareil. */
-    if (dispo != NULL) {
-        snprintf(json + p, sizeof(json) - p,
-                 "],\"version\":\"%s\",\"maj\":\"%s\",\"distante\":\"%s\","
-                 "\"arrosage\":{\"verrouille\":%s,\"raison\":\"%s\"}}",
-                 ARROSAGE_VERSION, dispo, distante,
-                 maj_arrosage_verrouille() ? "true" : "false", maj_verrou_raison());
-    } else {
-        snprintf(json + p, sizeof(json) - p,
-                 "],\"version\":\"%s\",\"maj\":null,\"distante\":\"%s\","
-                 "\"arrosage\":{\"verrouille\":%s,\"raison\":\"%s\"}}",
-                 ARROSAGE_VERSION, distante,
-                 maj_arrosage_verrouille() ? "true" : "false", maj_verrou_raison());
+    /* Version installee, puis l'etat du boitier emis par la fonction commune :
+       l'interface peut dire « une mise a jour existe » sans interroger le
+       reseau elle-meme, et les deux reponses ne peuvent plus diverger. */
+    int q = snprintf(json + p, sizeof(json) - p, "],\"version\":\"%s\",",
+                     ARROSAGE_VERSION);
+    if (q > 0 && q < (int)(sizeof(json) - p)) {
+        p += q;
+        int r = boitier_json(json + p, sizeof(json) - p);
+        if (r > 0) {
+            p += r;
+        }
     }
+    snprintf(json + p, sizeof(json) - p, "}");
 
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
@@ -352,8 +418,7 @@ static esp_err_t api_espece_fiche(httpd_req_t *req)
     char id_txt[8] = { 0 };
     if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
         httpd_query_key_value(query, "id", id_txt, sizeof(id_txt)) != ESP_OK) {
-        httpd_resp_set_status(req, "400 Bad Request");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"parametres\"}");
+        return repondre_erreur(req, "400 Bad Request", "parametres");
     }
 
     int id = atoi(id_txt);
@@ -364,15 +429,13 @@ static esp_err_t api_espece_fiche(httpd_req_t *req)
     static char fiche[2048];
     esp_err_t err = index_fiche_brute((uint16_t)id, fiche, sizeof fiche);
     if (err == ESP_ERR_NOT_FOUND) {
-        httpd_resp_set_status(req, "404 Not Found");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"espece inconnue\"}");
+        return repondre_erreur(req, "404 Not Found", "espece inconnue");
     }
     if (err != ESP_OK) {
         /* Hors ligne : le dire clairement. Une carte sans fiche reste
            utilisable, une carte qui pretend que l'espece n'existe pas ferait
            croire a une erreur de saisie. */
-        httpd_resp_set_status(req, "503 Service Unavailable");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"hors ligne\"}");
+        return repondre_erreur(req, "503 Service Unavailable", "hors ligne");
     }
 
     httpd_resp_set_type(req, "application/json");
@@ -405,19 +468,16 @@ static esp_err_t api_appairage(httpd_req_t *req)
         /* Rouge mais discret : le refus est volontairement muet pour le pot,
            pas pour l'utilisateur qui vient d'appuyer sur les deux boutons. */
         led_etat_bref(LED_APPAIRAGE_ECHEC, LED_APPAIRAGE);
-        httpd_resp_set_status(req, "403 Forbidden");
-        return httpd_resp_sendstr(req, "{\"ok\":false}");
+        return repondre_erreur(req, "403 Forbidden", "fenetre fermee");
     }
 
     char corps[96];
     int recu = req->content_len;
     if (recu <= 0 || recu >= (int)sizeof(corps)) {
-        httpd_resp_set_status(req, "400 Bad Request");
-        return httpd_resp_sendstr(req, "{\"ok\":false}");
+        return repondre_erreur(req, "400 Bad Request", "corps");
     }
     if (httpd_req_recv(req, corps, (size_t)recu) != recu) {
-        httpd_resp_set_status(req, "400 Bad Request");
-        return httpd_resp_sendstr(req, "{\"ok\":false}");
+        return repondre_erreur(req, "400 Bad Request", "corps");
     }
     corps[recu] = '\0';
 
@@ -429,8 +489,7 @@ static esp_err_t api_appairage(httpd_req_t *req)
                      "{\"ok\":true,\"mdp\":\"%s\",\"utilisateur\":\"%s\"}",
                      secrets_mqtt_passe(), secrets_mqtt_utilisateur());
     if (n <= 0 || n >= (int)sizeof(reponse)) {
-        httpd_resp_set_status(req, "500 Internal Server Error");
-        return httpd_resp_sendstr(req, "{\"ok\":false}");
+        return repondre_erreur(req, "500 Internal Server Error", "reponse");
     }
 
     {
@@ -458,15 +517,15 @@ static esp_err_t api_espece(httpd_req_t *req)
     char id_txt[8] = { 0 };
     char cle[40] = { 0 };   /* nom stable de l'espece, ex. "basilic" */
     if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK) {
-        httpd_resp_set_status(req, "400 Bad Request");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"requete\"}");
+        return repondre_erreur(req, "400 Bad Request", "requete");
     }
     if (httpd_query_key_value(query, "pot", pot, sizeof(pot)) != ESP_OK) {
-        httpd_resp_set_status(req, "400 Bad Request");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"parametres\"}");
+        return repondre_erreur(req, "400 Bad Request", "parametres");
     }
     bool a_id  = (httpd_query_key_value(query, "id", id_txt, sizeof(id_txt)) == ESP_OK);
-    bool a_cle = (httpd_query_key_value(query, "nom", cle, sizeof(cle)) == ESP_OK);
+    /* Le nom ne sert qu'a l'etiquette du pot : sa presence n'est pas exigee,
+       mais la lecture est faite ici pour que `cle` soit rempli. */
+    (void)httpd_query_key_value(query, "nom", cle, sizeof(cle));
 
     int id = -1;
     /* Le nom stable prime sur l'id : entre l'affichage de la liste et le clic
@@ -479,8 +538,7 @@ static esp_err_t api_espece(httpd_req_t *req)
         id = atoi(id_txt);
     }
     if (id < 0) {
-        httpd_resp_set_status(req, "404 Not Found");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"espece inconnue\"}");
+        return repondre_erreur(req, "404 Not Found", "espece inconnue");
     }
     const char *nom_espece = NULL;
     const char *libelle = NULL;
@@ -491,10 +549,6 @@ static esp_err_t api_espece(httpd_req_t *req)
     /* La fiche est telechargee maintenant, puis ses seuils sont copies dans le
        pot. Une fois rangee, plus aucun acces reseau n'est necessaire : la
        plante ne depend pas de GitHub pour survivre. */
-    if (id < 0) {
-        httpd_resp_set_status(req, "400 Bad Request");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"parametres\"}");
-    }
     esp_err_t ferr = index_fiche((uint16_t)id, &a, &b,
                                  libelle_index, sizeof libelle_index,
                                  profil_index, sizeof profil_index);
@@ -511,8 +565,7 @@ static esp_err_t api_espece(httpd_req_t *req)
 
     if (s_verrou == NULL ||
         xSemaphoreTake(s_verrou, pdMS_TO_TICKS(200)) != pdTRUE) {
-        httpd_resp_set_status(req, "503 Service Unavailable");
-        return httpd_resp_sendstr(req, "{\"ok\":false}");
+        return repondre_erreur(req, "503 Service Unavailable", "verrou occupe");
     }
 
     pot_t *p_pot = NULL;
@@ -526,8 +579,7 @@ static esp_err_t api_espece(httpd_req_t *req)
         /* On ne cree pas de pot a la volee : ce serait accepter n'importe quel
            nom envoye par un navigateur. Un pot n'existe que s'il a parle. */
         xSemaphoreGive(s_verrou);
-        httpd_resp_set_status(req, "404 Not Found");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"pot inconnu\"}");
+        return repondre_erreur(req, "404 Not Found", "pot inconnu");
     }
 
     /* Les seuils sont COPTES dans le pot, pas relus depuis le catalogue plus
@@ -540,8 +592,7 @@ static esp_err_t api_espece(httpd_req_t *req)
     cfg.intervalle_reveil_s = CONFIG_INTERVALLE_DEFAUT_S;
     if (config_valider(&cfg) != ESP_OK) {
         xSemaphoreGive(s_verrou);
-        httpd_resp_set_status(req, "422 Unprocessable Entity");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"seuils incoherents\"}");
+        return repondre_erreur(req, "422 Unprocessable Entity", "seuils incoherents");
     }
 
     p_pot->cfg = cfg;
@@ -568,8 +619,7 @@ static esp_err_t api_espece(httpd_req_t *req)
            faut le dire, sinon l'utilisateur croira sa plante enregistree. */
         ESP_LOGE(TAG, "pot %s : enregistrement NVS echoue : %s",
                  nom_pour_nvs, esp_err_to_name(perr));
-        httpd_resp_set_status(req, "500 Internal Server Error");
-        return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"non enregistre\"}");
+                return repondre_erreur(req, "500 Internal Server Error", "non enregistre");
     }
 
     journal_noter("%s : espece %s (arrosage <%u%%, arret >%u%%)",
@@ -608,14 +658,6 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
     uint16_t total_catalogue = 0;
     bool catalogue_connu = index_info(&version_catalogue, &total_catalogue);
 
-    char dispo[32];
-    const char *v = maj_version_disponible();
-    if (v) {
-        snprintf(dispo, sizeof dispo, "\"%s\"", v);
-    } else {
-        snprintf(dispo, sizeof dispo, "null");
-    }
-
     const char *ip = wifi_sta_ip();
     const char *ssid = wifi_sta_ssid();
     if (ip == NULL) {
@@ -627,37 +669,37 @@ static esp_err_t reglages_envoyer(httpd_req_t *req, const char *message)
 
     char tampon[768];
     int n = snprintf(tampon, sizeof tampon,
-                     "{\"version\":\"%s\",\"uptime_s\":%lld,"
-                     "\"maj\":{\"auto\":%s,\"jours\":%u,\"heure\":%u,"
-                     "\"verifie_s\":%lld,\"dispo\":%s,\"distante\":\"%s\","
-                     "\"installation\":{\"en_cours\":%s,\"erreur\":\"%s\"}},"
-                     "\"catalogue\":{\"version\":%u,\"origine\":\"%s\",\"total\":%u,"
-                     "\"en_ligne\":%s},"
-                     "\"appairage\":{\"restant_s\":%d},"
-                     "\"arrosage\":{\"verrouille\":%s,\"raison\":\"%s\"},"
-                     "\"reseau\":{\"ip\":\"%s\",\"ssid\":\"%s\"},"
-                     "\"message\":\"%s\"}",
+                     "{\"version\":\"%s\",\"uptime_s\":%lld,",
                      ARROSAGE_VERSION,
-                     (long long)(esp_timer_get_time() / 1000000),
-                     reglages_maj_auto() ? "true" : "false",
-                     (unsigned)reglages_maj_jours(),
-                     (unsigned)reglages_maj_heure(),
-                     (long long)maj_derniere_verification_s(),
-                     dispo,
-                     maj_version_distante(),
-                     maj_installation_en_cours() ? "true" : "false",
-                     maj_erreur_installation(),
-                     (unsigned)version_catalogue,
-                     "en ligne",
-                     (unsigned)total_catalogue,
-                     catalogue_connu ? "true" : "false",
-                     appairage_fenetre_ouverte() ? appairage_secondes_restantes() : 0,
-                     maj_arrosage_verrouille() ? "true" : "false", maj_verrou_raison(),
-                     ip, ssid,
-                     message ? message : "");
+                     (long long)(esp_timer_get_time() / 1000000));
     if (n <= 0 || n >= (int)sizeof tampon) {
-        httpd_resp_set_status(req, "500 Internal Server Error");
-        return httpd_resp_sendstr(req, "{\"ok\":false}");
+        return repondre_erreur(req, "500 Internal Server Error", "reponse");
+    }
+
+    /* Etat du boitier (mises a jour + verrou d'arrosage) : la MEME fonction que
+       /api/etat. Deux endroits qui ecrivent les memes champs, c'est un champ
+       qui finit par n'exister que dans une des deux reponses. */
+    int q = boitier_json(tampon + n, sizeof(tampon) - (size_t)n);
+    if (q <= 0) {
+        return repondre_erreur(req, "500 Internal Server Error", "reponse");
+    }
+    n += q;
+
+    q = snprintf(tampon + n, sizeof(tampon) - (size_t)n,
+                 ",\"catalogue\":{\"version\":%u,\"origine\":\"%s\",\"total\":%u,"
+                 "\"en_ligne\":%s},"
+                 "\"appairage\":{\"restant_s\":%d},"
+                 "\"reseau\":{\"ip\":\"%s\",\"ssid\":\"%s\"},"
+                 "\"message\":\"%s\"}",
+                 (unsigned)version_catalogue,
+                 "en ligne",
+                 (unsigned)total_catalogue,
+                 catalogue_connu ? "true" : "false",
+                 appairage_fenetre_ouverte() ? appairage_secondes_restantes() : 0,
+                 ip, ssid,
+                 message ? message : "");
+    if (q <= 0 || q >= (int)(sizeof(tampon) - (size_t)n)) {
+        return repondre_erreur(req, "500 Internal Server Error", "reponse");
     }
 
     httpd_resp_set_type(req, "application/json");
@@ -712,8 +754,7 @@ static esp_err_t api_reglages(httpd_req_t *req)
         if (httpd_query_key_value(query, "maj_auto", valeur, sizeof(valeur)) == ESP_OK) {
             esp_err_t err = reglages_definir_maj_auto(valeur[0] == '1');
             if (err != ESP_OK) {
-                httpd_resp_set_status(req, "500 Internal Server Error");
-                return httpd_resp_sendstr(req, "{\"ok\":false}");
+                return repondre_erreur(req, "500 Internal Server Error", "non enregistre");
             }
             message = (valeur[0] == '1')
                         ? "verification automatique activee"
@@ -726,8 +767,7 @@ static esp_err_t api_reglages(httpd_req_t *req)
             int masque = atoi(valeur);
             if (masque < 0 || masque > 0x7F ||
                 reglages_definir_maj_jours((uint8_t)masque) != ESP_OK) {
-                httpd_resp_set_status(req, "400 Bad Request");
-                return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"jours\"}");
+                    return repondre_erreur(req, "400 Bad Request", "jours");
             }
             message = (masque == 0)
                         ? "aucun jour coche : plus aucune verification automatique"
@@ -738,8 +778,7 @@ static esp_err_t api_reglages(httpd_req_t *req)
             int heure = atoi(valeur);
             if (heure < 0 || heure > 23 ||
                 reglages_definir_maj_heure((uint8_t)heure) != ESP_OK) {
-                httpd_resp_set_status(req, "400 Bad Request");
-                return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"heure\"}");
+                    return repondre_erreur(req, "400 Bad Request", "heure");
             }
             message = "heure de verification enregistree";
         }
@@ -771,13 +810,9 @@ static esp_err_t api_reglages(httpd_req_t *req)
                     recalculer_actions();
                     message = "installation lancee : l'arrosage est suspendu";
                 } else if (e == ESP_ERR_INVALID_STATE) {
-                    httpd_resp_set_status(req, "409 Conflict");
-                    return httpd_resp_sendstr(req,
-                        "{\"ok\":false,\"erreur\":\"aucune version ou installation deja en cours\"}");
+                    return repondre_erreur(req, "409 Conflict", "aucune version ou installation deja en cours");
                 } else {
-                    httpd_resp_set_status(req, "500 Internal Server Error");
-                    return httpd_resp_sendstr(req,
-                        "{\"ok\":false,\"erreur\":\"tache non creee\"}");
+                    return repondre_erreur(req, "500 Internal Server Error", "tache non creee");
                 }
             } else if (strcmp(valeur, "appairage") == 0) {
                 appairage_ouvrir_fenetre();
@@ -794,8 +829,7 @@ static esp_err_t api_reglages(httpd_req_t *req)
                 index_invalider();
                 message = "cache du catalogue vide : il sera relu a la prochaine recherche";
             } else {
-                httpd_resp_set_status(req, "400 Bad Request");
-                return httpd_resp_sendstr(req, "{\"ok\":false,\"erreur\":\"action\"}");
+                return repondre_erreur(req, "400 Bad Request", "action");
             }
         }
     }
