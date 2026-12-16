@@ -32,12 +32,12 @@
  *  pleine puissance dans un salon, la nuit, est agressive. */
 typedef enum {
     LED_ETEINTE = 0,
-    LED_RESEAU_OK,        /* vert fixe */
-    LED_AP_OUVERT,        /* bleu respirant */
-    LED_RESEAU_PERDU,     /* rouge fixe */
-    LED_APPAIRAGE,        /* bleu clignotant */
-    LED_APPAIRAGE_OK,     /* vert clignotant, bref */
-    LED_APPAIRAGE_ECHEC,  /* rouge clignotant, bref */
+    LED_RESEAU_OK,       /* vert fixe */
+    LED_AP_OUVERT,       /* bleu respirant */
+    LED_RESEAU_PERDU,    /* rouge fixe */
+    LED_APPAIRAGE,       /* bleu clignotant */
+    LED_APPAIRAGE_OK,    /* vert clignotant, bref */
+    LED_APPAIRAGE_ECHEC, /* rouge clignotant, bref */
 } led_etat_t;
 
 /** Initialise la broche et lance la tache d'animation. */

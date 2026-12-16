@@ -15,7 +15,7 @@
  * dos du client sans qu'il puisse au moins le constater.
  */
 
-#define MAJ_TOPIC_AUTO   "drizzle/maj/dispo"
+#define MAJ_TOPIC_AUTO "drizzle/maj/dispo"
 /* Plus d'intervalle fixe : la verification se programme par jours coches et
    heure locale (voir reglages.h). */
 
@@ -25,9 +25,9 @@
 /** Resultat de la comparaison de deux versions "X.Y.Z". */
 typedef enum {
     MAJ_EGALE = 0,
-    MAJ_PLUS_RECENTE,    /* la version candidate est plus recente */
-    MAJ_PLUS_ANCIENNE,   /* candidate plus ancienne : on refuse le downgrade */
-    MAJ_INCOMPARABLE,    /* chaine illisible */
+    MAJ_PLUS_RECENTE,  /* la version candidate est plus recente */
+    MAJ_PLUS_ANCIENNE, /* candidate plus ancienne : on refuse le downgrade */
+    MAJ_INCOMPARABLE,  /* chaine illisible */
 } maj_comparaison_t;
 
 /**

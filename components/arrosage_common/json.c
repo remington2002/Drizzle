@@ -15,8 +15,7 @@
 
 #include <stdio.h>
 
-size_t json_echapper(const char *src, char *dest, size_t taille)
-{
+size_t json_echapper(const char *src, char *dest, size_t taille) {
     if (dest == NULL || taille == 0) {
         return 0;
     }

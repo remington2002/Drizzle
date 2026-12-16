@@ -24,7 +24,7 @@ static const char *TAG = "index";
 #define TAILLE_MAX_FICHE (8 * 1024)
 
 static SemaphoreHandle_t s_verrou;
-static char *s_cache;              /* texte du dernier morceau telecharge */
+static char *s_cache; /* texte du dernier morceau telecharge */
 static size_t s_cache_taille;
 static char s_cache_lettre = '\0';
 static char *telecharger(const char *url, size_t taille_max, size_t *taille_lue);
@@ -32,10 +32,9 @@ static char *telecharger(const char *url, size_t taille_max, size_t *taille_lue)
 static bool s_hors_ligne = false;
 static uint32_t s_info_version;
 static uint16_t s_info_total;
-static int64_t s_info_ms = -1;     /* -1 = jamais lu */
+static int64_t s_info_ms = -1; /* -1 = jamais lu */
 
-void index_invalider(void)
-{
+void index_invalider(void) {
     if (s_verrou == NULL) {
         return;
     }
@@ -52,8 +51,7 @@ void index_invalider(void)
     xSemaphoreGive(s_verrou);
 }
 
-bool index_info(uint32_t *version, uint16_t *total)
-{
+bool index_info(uint32_t *version, uint16_t *total) {
     if (s_verrou == NULL) {
         return false;
     }
@@ -96,9 +94,8 @@ bool index_info(uint32_t *version, uint16_t *total)
     return connu;
 }
 
-void index_secours(uint16_t *seuil_arrosage, uint16_t *seuil_arret,
-                   char *libelle, size_t taille_libelle)
-{
+void index_secours(uint16_t *seuil_arrosage, uint16_t *seuil_arret, char *libelle,
+                   size_t taille_libelle) {
     /* Le seul profil qui existe sans reseau. Ce n'est pas une espece du
        catalogue : c'est le dos de la main, pour qu'un pot neuf reste
        configurable quand la box est en panne. 25/45 = le profil « modere »
@@ -114,8 +111,7 @@ void index_secours(uint16_t *seuil_arrosage, uint16_t *seuil_arret,
     }
 }
 
-esp_err_t index_fiche_brute(uint16_t id, char *dest, size_t taille)
-{
+esp_err_t index_fiche_brute(uint16_t id, char *dest, size_t taille) {
     if (dest == NULL || taille == 0 || s_verrou == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -147,8 +143,7 @@ esp_err_t index_fiche_brute(uint16_t id, char *dest, size_t taille)
     return ESP_OK;
 }
 
-esp_err_t index_demarrer(void)
-{
+esp_err_t index_demarrer(void) {
     if (s_verrou == NULL) {
         s_verrou = xSemaphoreCreateMutex();
         if (s_verrou == NULL) {
@@ -162,8 +157,7 @@ esp_err_t index_demarrer(void)
     return ESP_OK;
 }
 
-bool index_hors_ligne(void)
-{
+bool index_hors_ligne(void) {
     return s_hors_ligne;
 }
 
@@ -178,8 +172,7 @@ typedef struct {
     bool trop_grand;
 } tampon_t;
 
-static esp_err_t sur_morceau(esp_http_client_event_t *evt)
-{
+static esp_err_t sur_morceau(esp_http_client_event_t *evt) {
     tampon_t *t = evt->user_data;
     if (evt->event_id != HTTP_EVENT_ON_DATA || t == NULL) {
         return ESP_OK;
@@ -195,27 +188,26 @@ static esp_err_t sur_morceau(esp_http_client_event_t *evt)
 
 /* Telecharge dans un tampon alloue. Rend NULL en cas d'echec, sans distinguer
    les causes : l'appelant n'a qu'une chose a faire de cette information. */
-static char *telecharger(const char *url, size_t taille_max, size_t *taille_lue)
-{
+static char *telecharger(const char *url, size_t taille_max, size_t *taille_lue) {
     tampon_t t = {
-        .donnees = malloc(taille_max + 1),
-        .taille = 0,
-        .capacite = taille_max,
-        .trop_grand = false,
+            .donnees = malloc(taille_max + 1),
+            .taille = 0,
+            .capacite = taille_max,
+            .trop_grand = false,
     };
     if (t.donnees == NULL) {
         return NULL;
     }
 
     esp_http_client_config_t cfg = {
-        .url = url,
-        .event_handler = sur_morceau,
-        .user_data = &t,
-        .timeout_ms = 8000,
-        /* Le certificat est verifie : sans ca, n'importe qui pourrait servir
-           une fiche d'espece avec des seuils fantaisistes, et le boitier
-           noierait la plante en toute confiance. */
-        .crt_bundle_attach = esp_crt_bundle_attach,
+            .url = url,
+            .event_handler = sur_morceau,
+            .user_data = &t,
+            .timeout_ms = 8000,
+            /* Le certificat est verifie : sans ca, n'importe qui pourrait servir
+               une fiche d'espece avec des seuils fantaisistes, et le boitier
+               noierait la plante en toute confiance. */
+            .crt_bundle_attach = esp_crt_bundle_attach,
     };
 
     esp_http_client_handle_t cli = esp_http_client_init(&cfg);
@@ -247,7 +239,7 @@ static char *telecharger(const char *url, size_t taille_max, size_t *taille_lue)
     }
 
     s_hors_ligne = false;
-    t.donnees[t.taille] = '\0';   /* la capacite reserve cet octet */
+    t.donnees[t.taille] = '\0'; /* la capacite reserve cet octet */
     *taille_lue = t.taille;
     return t.donnees;
 }
@@ -258,8 +250,7 @@ static char *telecharger(const char *url, size_t taille_max, size_t *taille_lue)
 
 /* Lettre de decoupage : la meme regle que tools/decouper_catalogue.py, sinon
    on demanderait un morceau qui n'existe pas. */
-static char lettre_de(const char *texte)
-{
+static char lettre_de(const char *texte) {
     for (const char *p = texte; *p; p++) {
         unsigned char c = (unsigned char)*p;
         if (c >= 'A' && c <= 'Z') {
@@ -276,16 +267,14 @@ static char lettre_de(const char *texte)
    « rose » ne trouvera pas « rosé ». Le generateur ecrit les deux formes dans
    l'index quand c'est necessaire, et une recherche ratee n'a jamais fait
    mourir une plante. */
-static bool contient(const char *texte, const char *motif)
-{
+static bool contient(const char *texte, const char *motif) {
     if (motif[0] == '\0') {
         return true;
     }
     size_t n = strlen(motif);
     for (const char *p = texte; *p; p++) {
         size_t i = 0;
-        while (i < n && p[i] &&
-               tolower((unsigned char)p[i]) == tolower((unsigned char)motif[i])) {
+        while (i < n && p[i] && tolower((unsigned char)p[i]) == tolower((unsigned char)motif[i])) {
             i++;
         }
         if (i == n) {
@@ -296,8 +285,7 @@ static bool contient(const char *texte, const char *motif)
 }
 
 /* Charge le morceau de la lettre demandee. Verrou deja tenu par l'appelant. */
-static bool charger_morceau(char lettre)
-{
+static bool charger_morceau(char lettre) {
     if (s_cache != NULL && s_cache_lettre == lettre) {
         return true;
     }
@@ -321,8 +309,7 @@ static bool charger_morceau(char lettre)
     return true;
 }
 
-size_t index_chercher(const char *texte, index_resultat_t *dest, size_t max)
-{
+size_t index_chercher(const char *texte, index_resultat_t *dest, size_t max) {
     if (texte == NULL || dest == NULL || max == 0 || s_verrou == NULL) {
         return 0;
     }
@@ -369,8 +356,7 @@ size_t index_chercher(const char *texte, index_resultat_t *dest, size_t max)
 /* Fiche                                                             */
 /* ---------------------------------------------------------------- */
 
-static void copier_champ(cJSON *racine, const char *cle, char *dest, size_t taille)
-{
+static void copier_champ(cJSON *racine, const char *cle, char *dest, size_t taille) {
     if (dest == NULL || taille == 0) {
         return;
     }
@@ -380,10 +366,8 @@ static void copier_champ(cJSON *racine, const char *cle, char *dest, size_t tail
     }
 }
 
-esp_err_t index_fiche(uint16_t id, uint16_t *seuil_arrosage, uint16_t *seuil_arret,
-                      char *libelle, size_t taille_libelle,
-                      char *profil, size_t taille_profil)
-{
+esp_err_t index_fiche(uint16_t id, uint16_t *seuil_arrosage, uint16_t *seuil_arret, char *libelle,
+                      size_t taille_libelle, char *profil, size_t taille_profil) {
     if (s_verrou == NULL) {
         return ESP_ERR_INVALID_STATE;
     }

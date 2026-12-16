@@ -1,0 +1,41 @@
+# Style de formatage C du projet Drizzle.
+#
+# Regles choisies pour coller au code deja ecrit, pas pour imposer une ecole :
+# 4 espaces, accolades attachees, pointeur a droite (`const char *TAG`), 100
+# colonnes. Le fichier existe pour que le style soit VERIFIE et non discute :
+# sans lui, chaque relecture renvoie des remarques de mise en forme au lieu de
+# remarques de fond, et deux personnes formatent differemment le meme fichier.
+#
+# Verification : tools/verifier_style.py (branché dans le pre-vol de
+# publication). Application : clang-format -i sur les sources listees.
+Language: Cpp
+BasedOnStyle: LLVM
+
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+ContinuationIndentWidth: 8
+
+BreakBeforeBraces: Attach
+PointerAlignment: Right
+DerivePointerAlignment: false
+
+# Les blocs courts sur une ligne cachent les cas oublies : on les refuse.
+AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortCaseLabelsOnASingleLine: false
+
+# Les #include sont groupes a la main, par origine (système, ESP-IDF, projet).
+# Les trier automatiquement efface cette information.
+SortIncludes: false
+IncludeBlocks: Preserve
+
+AlignConsecutiveMacros: Consecutive
+AlignConsecutiveAssignments: None
+AlignEscapedNewlines: Left
+
+MaxEmptyLinesToKeep: 1
+SpaceBeforeParens: ControlStatements
+SpaceAfterCStyleCast: false

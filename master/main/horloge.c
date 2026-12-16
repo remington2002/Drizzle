@@ -10,20 +10,17 @@ static const char *TAG = "horloge";
 
 static volatile bool s_synchro = false;
 
-static void cb_synchro(struct timeval *tv)
-{
+static void cb_synchro(struct timeval *tv) {
     (void)tv;
     s_synchro = true;
     time_t maintenant = time(NULL);
     struct tm t;
     localtime_r(&maintenant, &t);
-    ESP_LOGI(TAG, "heure synchronisee : %04d-%02d-%02d %02d:%02d:%02d",
-             t.tm_year + 1900, t.tm_mon + 1, t.tm_mday,
-             t.tm_hour, t.tm_min, t.tm_sec);
+    ESP_LOGI(TAG, "heure synchronisee : %04d-%02d-%02d %02d:%02d:%02d", t.tm_year + 1900,
+             t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec);
 }
 
-esp_err_t horloge_demarrer(void)
-{
+esp_err_t horloge_demarrer(void) {
     /* Sans TZ, localtime() rend de l'UTC : le journal afficherait 15 h quand
        il est 16 h, et l'utilisateur croirait a une panne d'horloge. Le v1 est
        francais ; un kit vendu ailleurs demandera un fuseau en reglage. */
@@ -34,7 +31,7 @@ esp_err_t horloge_demarrer(void)
        le reseau, soit un RTC sauvegarde. Sans heure, un horodatage n'a aucune
        valeur -- on prefere ne rien afficher plutot qu'une date fausse. */
     time_t maintenant = time(NULL);
-    if (maintenant > 1700000000) {   /* novembre 2023 : heure plausible */
+    if (maintenant > 1700000000) { /* novembre 2023 : heure plausible */
         s_synchro = true;
         return ESP_OK;
     }
@@ -47,13 +44,11 @@ esp_err_t horloge_demarrer(void)
     return ESP_OK;
 }
 
-bool horloge_synchronisee(void)
-{
+bool horloge_synchronisee(void) {
     return s_synchro;
 }
 
-int64_t horloge_epoch_ms(void)
-{
+int64_t horloge_epoch_ms(void) {
     if (!s_synchro) {
         return 0;
     }

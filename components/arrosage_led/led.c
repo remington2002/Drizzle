@@ -42,13 +42,12 @@ static volatile led_etat_t s_etat = LED_ETEINTE;
 static volatile led_etat_t s_apres = LED_ETEINTE;
 
 /* Envoie une couleur. L'ordre WS2812 est vert, rouge, bleu. */
-static void envoyer(uint8_t r, uint8_t v, uint8_t b)
-{
+static void envoyer(uint8_t r, uint8_t v, uint8_t b) {
     if (s_canal == NULL || s_codeur == NULL) {
         return;
     }
-    uint8_t octets[3] = { v, r, b };
-    rmt_transmit_config_t tx = { .loop_count = 0 };
+    uint8_t octets[3] = {v, r, b};
+    rmt_transmit_config_t tx = {.loop_count = 0};
     if (rmt_transmit(s_canal, s_codeur, octets, sizeof(octets), &tx) != ESP_OK) {
         return;
     }
@@ -59,8 +58,7 @@ static void envoyer(uint8_t r, uint8_t v, uint8_t b)
 
 /* Souffle : monte de 0 a 1 en 1,5 s puis redescend. S'interrompt des que
    l'etat change, pour ne pas retarder un clignotement d'alarme. */
-static void respiration(uint8_t r, uint8_t v, uint8_t b, led_etat_t pour)
-{
+static void respiration(uint8_t r, uint8_t v, uint8_t b, led_etat_t pour) {
     for (int i = 0; i <= 30; i++) {
         int k = (i <= 15) ? i : (30 - i);
         envoyer((uint8_t)(r * k / 15), (uint8_t)(v * k / 15), (uint8_t)(b * k / 15));
@@ -73,8 +71,7 @@ static void respiration(uint8_t r, uint8_t v, uint8_t b, led_etat_t pour)
 
 /* Duree ecoulee par tranches, en s'arretant si l'etat change : un delai long
    ne doit jamais retenir l'affichage d'un etat plus urgent. */
-static void attendre_ou_abandonner(led_etat_t pour, int ms)
-{
+static void attendre_ou_abandonner(led_etat_t pour, int ms) {
     for (int i = 0; i < ms / 100; i++) {
         if (s_etat != pour) {
             return;
@@ -83,8 +80,7 @@ static void attendre_ou_abandonner(led_etat_t pour, int ms)
     }
 }
 
-static void clignotant(uint8_t r, uint8_t v, uint8_t b, led_etat_t pour)
-{
+static void clignotant(uint8_t r, uint8_t v, uint8_t b, led_etat_t pour) {
     envoyer(r, v, b);
     attendre_ou_abandonner(pour, CLIGNOTEMENT_MS);
     if (s_etat != pour) {
@@ -94,8 +90,7 @@ static void clignotant(uint8_t r, uint8_t v, uint8_t b, led_etat_t pour)
     attendre_ou_abandonner(pour, CLIGNOTEMENT_MS);
 }
 
-static void tache_led(void *arg)
-{
+static void tache_led(void *arg) {
     (void)arg;
     led_etat_t affiche = LED_ETEINTE;
 
@@ -169,14 +164,13 @@ static void tache_led(void *arg)
     }
 }
 
-esp_err_t led_demarrer(void)
-{
+esp_err_t led_demarrer(void) {
     rmt_tx_channel_config_t cfg = {
-        .gpio_num = LED_GPIO,
-        .clk_src = RMT_CLK_SRC_DEFAULT,
-        .resolution_hz = LED_RESOLUTION_HZ,
-        .mem_block_symbols = 48,   /* une seule LED : 24 symboles suffisent */
-        .trans_queue_depth = 2,
+            .gpio_num = LED_GPIO,
+            .clk_src = RMT_CLK_SRC_DEFAULT,
+            .resolution_hz = LED_RESOLUTION_HZ,
+            .mem_block_symbols = 48, /* une seule LED : 24 symboles suffisent */
+            .trans_queue_depth = 2,
     };
     esp_err_t err = rmt_new_tx_channel(&cfg, &s_canal);
     if (err != ESP_OK) {
@@ -187,9 +181,9 @@ esp_err_t led_demarrer(void)
     /* Un octet WS2812 est encode bit a bit : 0 = 0,3 us haut / 0,9 us bas,
        1 = 0,9 us haut / 0,3 us bas. */
     rmt_bytes_encoder_config_t enc = {
-        .bit0 = { .level0 = 1, .duration0 = 3, .level1 = 0, .duration1 = 9 },
-        .bit1 = { .level0 = 1, .duration0 = 9, .level1 = 0, .duration1 = 3 },
-        .flags = { .msb_first = 1 },
+            .bit0 = {.level0 = 1, .duration0 = 3, .level1 = 0, .duration1 = 9},
+            .bit1 = {.level0 = 1, .duration0 = 9, .level1 = 0, .duration1 = 3},
+            .flags = {.msb_first = 1},
     };
     err = rmt_new_bytes_encoder(&enc, &s_codeur);
     if (err != ESP_OK) {
@@ -214,13 +208,11 @@ esp_err_t led_demarrer(void)
     return ESP_OK;
 }
 
-void led_etat(led_etat_t etat)
-{
+void led_etat(led_etat_t etat) {
     s_etat = etat;
 }
 
-void led_etat_bref(led_etat_t bref, led_etat_t apres)
-{
+void led_etat_bref(led_etat_t bref, led_etat_t apres) {
     s_apres = apres;
     s_etat = bref;
 }

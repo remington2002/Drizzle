@@ -36,8 +36,7 @@ static bool s_charge = false;
  * radio, pas par l'horloge. rand() serait reproductible entre deux boitiers
  * demarres a la meme seconde -- tous les kits auraient le meme mot de passe,
  * donc n'importe quel pot pourrait se faire passer pour le maitre d'un autre. */
-static void generer(char *sortie)
-{
+static void generer(char *sortie) {
     for (int i = 0; i < SECRETS_LONGUEUR; i++) {
         /* Modulo sur une puissance de deux : pas de biais de distribution. */
         sortie[i] = ALPHABET[esp_random() % ALPHABET_TAILLE];
@@ -46,8 +45,7 @@ static void generer(char *sortie)
 }
 
 /* Lit une cle en NVS dans `dst`. Retourne true si trouvee et non vide. */
-static bool lire(nvs_handle_t h, const char *cle, char *dst, size_t taille)
-{
+static bool lire(nvs_handle_t h, const char *cle, char *dst, size_t taille) {
     size_t longueur = taille;
     if (nvs_get_str(h, cle, dst, &longueur) != ESP_OK) {
         return false;
@@ -55,8 +53,7 @@ static bool lire(nvs_handle_t h, const char *cle, char *dst, size_t taille)
     return longueur > 1 && dst[0] != '\0';
 }
 
-static bool ecrire(nvs_handle_t h, const char *cle, const char *valeur)
-{
+static bool ecrire(nvs_handle_t h, const char *cle, const char *valeur) {
     esp_err_t err = nvs_set_str(h, cle, valeur);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "ecriture NVS '%s' : %s", cle, esp_err_to_name(err));
@@ -65,8 +62,7 @@ static bool ecrire(nvs_handle_t h, const char *cle, const char *valeur)
     return true;
 }
 
-esp_err_t secrets_demarrer(void)
-{
+esp_err_t secrets_demarrer(void) {
     if (s_charge) {
         return ESP_OK;
     }
@@ -124,25 +120,21 @@ esp_err_t secrets_demarrer(void)
     return ESP_OK;
 }
 
-const char *secrets_mqtt_passe(void)
-{
+const char *secrets_mqtt_passe(void) {
     return s_mqtt[0] ? s_mqtt : NULL;
 }
 
-const char *secrets_mqtt_utilisateur(void)
-{
+const char *secrets_mqtt_utilisateur(void) {
     /* Non secret : un nom d'utilisateur MQTT n'a de valeur que couple au mot
        de passe. Le garder ici evite une seconde source de verite. */
     return "drizzle";
 }
 
-const char *secrets_admin_cle(void)
-{
+const char *secrets_admin_cle(void) {
     return s_admin[0] ? s_admin : NULL;
 }
 
-esp_err_t secrets_admin_definir(const char *cle)
-{
+esp_err_t secrets_admin_definir(const char *cle) {
     /* 8 caracteres au minimum : en dessous, un code se devine en quelques
        secondes depuis le reseau local, et cette protection ne protegerait
        plus rien tout en donnant le sentiment du contraire. */
@@ -169,13 +161,11 @@ esp_err_t secrets_admin_definir(const char *cle)
     return ESP_OK;
 }
 
-bool secrets_premier_demarrage(void)
-{
+bool secrets_premier_demarrage(void) {
     return s_premier;
 }
 
-esp_err_t secrets_effacer(void)
-{
+esp_err_t secrets_effacer(void) {
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_ESPACE, NVS_READWRITE, &h);
     if (err != ESP_OK) {

@@ -14,8 +14,8 @@
 
 static const char *TAG = "wifi_sta";
 
-#define BIT_CONNECTE    BIT0
-#define BIT_ECHEC       BIT1
+#define BIT_CONNECTE BIT0
+#define BIT_ECHEC    BIT1
 
 static EventGroupHandle_t s_bits = NULL;
 static esp_netif_t *s_netif = NULL;
@@ -26,13 +26,17 @@ static char s_ip[16] = {0};
 static char s_ssid[PROV_MAX_SSID + 1] = {0};
 static uint8_t s_derniere_erreur = 0;
 
-const char *wifi_sta_ip(void)   { return s_ip; }
-const char *wifi_sta_ssid(void) { return s_ssid; }
-uint8_t wifi_sta_derniere_erreur(void) { return s_derniere_erreur; }
+const char *wifi_sta_ip(void) {
+    return s_ip;
+}
+const char *wifi_sta_ssid(void) {
+    return s_ssid;
+}
+uint8_t wifi_sta_derniere_erreur(void) {
+    return s_derniere_erreur;
+}
 
-static void sur_evenement_wifi(void *arg, esp_event_base_t base,
-                              int32_t id, void *donnees)
-{
+static void sur_evenement_wifi(void *arg, esp_event_base_t base, int32_t id, void *donnees) {
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
         esp_wifi_connect();
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
@@ -52,13 +56,7 @@ static void sur_evenement_wifi(void *arg, esp_event_base_t base,
     }
 }
 
-static bool etat_connu_du_driver(void)
-{
-    return s_initialise && s_demarre;
-}
-
-wifi_sta_resultat_t wifi_sta_connecter(void)
-{
+wifi_sta_resultat_t wifi_sta_connecter(void) {
     /* Identifiants : rien a tenter si le boitier n'a jamais ete configure. */
     char pass[PROV_MAX_PASS + 1];
     esp_err_t err = prov_lire_wifi(s_ssid, sizeof(s_ssid), pass, sizeof(pass));
@@ -102,8 +100,7 @@ wifi_sta_resultat_t wifi_sta_connecter(void)
         if (prov_nom_boitier(nom, sizeof(nom)) == ESP_OK) {
             esp_err_t herr = esp_netif_set_hostname(s_netif, nom);
             if (herr != ESP_OK) {
-                ESP_LOGW(TAG, "nom reseau non applique : %s",
-                         esp_err_to_name(herr));
+                ESP_LOGW(TAG, "nom reseau non applique : %s", esp_err_to_name(herr));
             } else {
                 ESP_LOGI(TAG, "nom sur le reseau : %s", nom);
             }
@@ -116,8 +113,8 @@ wifi_sta_resultat_t wifi_sta_connecter(void)
             return WIFI_STA_TIMEOUT;
         }
 
-        ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
-                                                   sur_evenement_wifi, NULL));
+        ESP_ERROR_CHECK(
+                esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, sur_evenement_wifi, NULL));
         ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP,
                                                    sur_evenement_wifi, NULL));
         s_initialise = true;
@@ -133,11 +130,13 @@ wifi_sta_resultat_t wifi_sta_connecter(void)
     } else {
         cfg.sta.threshold.authmode = WIFI_AUTH_WPA2_PSK;
     }
-    memset(pass, 0, sizeof(pass));   /* le mot de passe ne traine pas en pile */
+    memset(pass, 0, sizeof(pass)); /* le mot de passe ne traine pas en pile */
 
     err = esp_wifi_set_mode(WIFI_MODE_STA);
-    if (err == ESP_OK) err = esp_wifi_set_config(WIFI_IF_STA, &cfg);
-    if (err == ESP_OK && !s_demarre) err = esp_wifi_start();
+    if (err == ESP_OK)
+        err = esp_wifi_set_config(WIFI_IF_STA, &cfg);
+    if (err == ESP_OK && !s_demarre)
+        err = esp_wifi_start();
     if (err == ESP_OK && s_demarre) {
         /* Deja demarre : set_config ne relance pas la connexion. */
         err = esp_wifi_connect();
@@ -150,9 +149,8 @@ wifi_sta_resultat_t wifi_sta_connecter(void)
 
     ESP_LOGI(TAG, "connexion a '%s'...", s_ssid);
 
-    EventBits_t bits = xEventGroupWaitBits(s_bits, BIT_CONNECTE | BIT_ECHEC,
-                                          pdFALSE, pdFALSE,
-                                          pdMS_TO_TICKS(WIFI_STA_TIMEOUT_MS));
+    EventBits_t bits = xEventGroupWaitBits(s_bits, BIT_CONNECTE | BIT_ECHEC, pdFALSE, pdFALSE,
+                                           pdMS_TO_TICKS(WIFI_STA_TIMEOUT_MS));
 
     if (bits & BIT_CONNECTE) {
         ESP_LOGI(TAG, "connecte a '%s', IP %s", s_ssid, s_ip);
@@ -164,18 +162,15 @@ wifi_sta_resultat_t wifi_sta_connecter(void)
            205 = CONNECTION_FAILED. */
         switch (s_derniere_erreur) {
         case WIFI_REASON_NO_AP_FOUND:
-            ESP_LOGW(TAG, "reseau '%s' introuvable (code %u)",
-                     s_ssid, s_derniere_erreur);
+            ESP_LOGW(TAG, "reseau '%s' introuvable (code %u)", s_ssid, s_derniere_erreur);
             return WIFI_STA_INTROUVABLE;
         case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:
         case WIFI_REASON_HANDSHAKE_TIMEOUT:
         case WIFI_REASON_AUTH_FAIL:
-            ESP_LOGW(TAG, "mot de passe refuse pour '%s' (code %u)",
-                     s_ssid, s_derniere_erreur);
+            ESP_LOGW(TAG, "mot de passe refuse pour '%s' (code %u)", s_ssid, s_derniere_erreur);
             return WIFI_STA_MOT_DE_PASSE;
         default:
-            ESP_LOGW(TAG, "echec de connexion a '%s' (code %u)",
-                     s_ssid, s_derniere_erreur);
+            ESP_LOGW(TAG, "echec de connexion a '%s' (code %u)", s_ssid, s_derniere_erreur);
             return WIFI_STA_TIMEOUT;
         }
     }
@@ -184,8 +179,7 @@ wifi_sta_resultat_t wifi_sta_connecter(void)
     return WIFI_STA_TIMEOUT;
 }
 
-void wifi_sta_arreter(void)
-{
+void wifi_sta_arreter(void) {
     if (s_demarre) {
         esp_wifi_disconnect();
         esp_wifi_stop();

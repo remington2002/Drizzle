@@ -109,6 +109,9 @@ def main():
     # pas l'affichage, ils rendent la page MUETTE. Le compilateur ne les voit
     # pas, l'oeil non plus.
     lancer([sys.executable, os.path.join(RACINE, "tools", "verifier_page.py")])
+    # Le style du C : sans machine pour le verifier, chaque commit melange de la
+    # mise en forme et du fond, et la relecture parle d'espaces.
+    lancer([sys.executable, os.path.join(RACINE, "tools", "verifier_style.py")])
 
     dire("3. secrets et adresses privees")
     # Meme controle que celui d'AGENTS.md, mais execute par le script : une

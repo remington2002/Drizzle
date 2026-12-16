@@ -22,8 +22,7 @@ static const char *TAG = "mqtt";
 static esp_mqtt_client_handle_t s_client = NULL;
 
 /* Recupere le nom du pot depuis le topic : drizzle/pot/<nom>/mesure */
-static bool nom_depuis_topic(const char *topic, int len, char *dest, size_t taille)
-{
+static bool nom_depuis_topic(const char *topic, int len, char *dest, size_t taille) {
     static const char prefixe[] = "drizzle/pot/";
     size_t n_prefixe = sizeof(prefixe) - 1;
 
@@ -44,9 +43,7 @@ static bool nom_depuis_topic(const char *topic, int len, char *dest, size_t tail
     return true;
 }
 
-static void traiter_mesure(const char *topic, int topic_len,
-                           const char *data, int data_len)
-{
+static void traiter_mesure(const char *topic, int topic_len, const char *data, int data_len) {
     char nom[40];
     if (!nom_depuis_topic(topic, topic_len, nom, sizeof(nom))) {
         ESP_LOGW(TAG, "topic inattendu : %.*s", topic_len, topic);
@@ -77,22 +74,19 @@ static void traiter_mesure(const char *topic, int topic_len,
 
     if (cJSON_IsNumber(h) && cJSON_IsNumber(b)) {
         bool arrosage = cJSON_IsTrue(a);
-        etat_maj(nom, h->valueint, b->valueint,
-                 cJSON_IsNumber(hl) ? hl->valueint : -1,
+        etat_maj(nom, h->valueint, b->valueint, cJSON_IsNumber(hl) ? hl->valueint : -1,
                  cJSON_IsNumber(bl) ? bl->valueint : 0, arrosage);
         ESP_LOGI(TAG, "%s : %d %% (moyenne %d %%, brut %d)%s", nom, h->valueint,
-                 cJSON_IsNumber(hl) ? hl->valueint : -1, b->valueint,
-                 arrosage ? " -- arrose" : "");
+                 cJSON_IsNumber(hl) ? hl->valueint : -1, b->valueint, arrosage ? " -- arrose" : "");
     } else {
         ESP_LOGW(TAG, "mesure de '%s' incomplete : %s", nom, corps);
     }
     cJSON_Delete(racine);
 }
 
-static void gestion_evenement(void *arg, esp_event_base_t base,
-                              int32_t id, void *donnees)
-{
-    (void)arg; (void)base;
+static void gestion_evenement(void *arg, esp_event_base_t base, int32_t id, void *donnees) {
+    (void)arg;
+    (void)base;
     esp_mqtt_event_handle_t ev = donnees;
 
     switch ((esp_mqtt_event_id_t)id) {
@@ -116,20 +110,19 @@ static void gestion_evenement(void *arg, esp_event_base_t base,
     }
 }
 
-esp_err_t mqtt_demarrer_local(void)
-{
+esp_err_t mqtt_demarrer_local(void) {
     esp_mqtt_client_config_t cfg = {
-        .broker.address.hostname = "127.0.0.1",
-        .broker.address.transport = MQTT_TRANSPORT_OVER_TCP,
-        .broker.address.port = MQTT_PORT,
-        .credentials.username = MQTT_UTILISATEUR,
-        /* Lu a l'execution : le mot de passe est genere au premier demarrage
-           et vit en NVS, il n'est jamais compile dans le binaire. */
-        .credentials.authentication.password = secrets_mqtt_passe(),
-        /* Un pot qui publie pendant que le maitre redemarre ne doit pas
-           perdre ses mesures : on garde la session. */
-        .session.keepalive = 60,
-        .network.reconnect_timeout_ms = 2000,
+            .broker.address.hostname = "127.0.0.1",
+            .broker.address.transport = MQTT_TRANSPORT_OVER_TCP,
+            .broker.address.port = MQTT_PORT,
+            .credentials.username = MQTT_UTILISATEUR,
+            /* Lu a l'execution : le mot de passe est genere au premier demarrage
+               et vit en NVS, il n'est jamais compile dans le binaire. */
+            .credentials.authentication.password = secrets_mqtt_passe(),
+            /* Un pot qui publie pendant que le maitre redemarre ne doit pas
+               perdre ses mesures : on garde la session. */
+            .session.keepalive = 60,
+            .network.reconnect_timeout_ms = 2000,
     };
 
     s_client = esp_mqtt_client_init(&cfg);

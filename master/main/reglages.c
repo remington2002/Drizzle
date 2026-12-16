@@ -5,8 +5,8 @@
 
 static const char *TAG = "reglages";
 
-#define NVS_ESPACE "drizzle_cfg"
-#define NVS_CLE_MAJ_AUTO "maj_auto"
+#define NVS_ESPACE        "drizzle_cfg"
+#define NVS_CLE_MAJ_AUTO  "maj_auto"
 #define NVS_CLE_MAJ_JOURS "maj_jours"
 #define NVS_CLE_MAJ_HEURE "maj_heure"
 
@@ -20,8 +20,7 @@ static bool s_maj_auto = true;
 static uint8_t s_maj_jours = DEFAUT_JOURS;
 static uint8_t s_maj_heure = DEFAUT_HEURE;
 
-esp_err_t reglages_demarrer(void)
-{
+esp_err_t reglages_demarrer(void) {
     nvs_handle_t h;
     if (nvs_open(NVS_ESPACE, NVS_READONLY, &h) != ESP_OK) {
         ESP_LOGI(TAG, "aucun reglage enregistre : valeurs par defaut");
@@ -40,16 +39,14 @@ esp_err_t reglages_demarrer(void)
         s_maj_heure = heure;
     }
     nvs_close(h);
-    ESP_LOGI(TAG, "mise a jour : %s, jours 0x%02X, %u h",
-             s_maj_auto ? "activee" : "desactivee", (unsigned)s_maj_jours,
-             (unsigned)s_maj_heure);
+    ESP_LOGI(TAG, "mise a jour : %s, jours 0x%02X, %u h", s_maj_auto ? "activee" : "desactivee",
+             (unsigned)s_maj_jours, (unsigned)s_maj_heure);
     return ESP_OK;
 }
 
 /* Ecriture commune : une seule fonction, parce que trois reglages ranges dans
    trois copies du meme code finissent toujours par diverger. */
-static esp_err_t enregistrer(const char *cle, uint8_t valeur)
-{
+static esp_err_t enregistrer(const char *cle, uint8_t valeur) {
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_ESPACE, NVS_READWRITE, &h);
     if (err != ESP_OK) {
@@ -64,13 +61,11 @@ static esp_err_t enregistrer(const char *cle, uint8_t valeur)
     return err;
 }
 
-bool reglages_maj_auto(void)
-{
+bool reglages_maj_auto(void) {
     return s_maj_auto;
 }
 
-esp_err_t reglages_definir_maj_auto(bool actif)
-{
+esp_err_t reglages_definir_maj_auto(bool actif) {
     if (actif == s_maj_auto) {
         return ESP_OK;
     }
@@ -82,13 +77,11 @@ esp_err_t reglages_definir_maj_auto(bool actif)
     return err;
 }
 
-uint8_t reglages_maj_jours(void)
-{
+uint8_t reglages_maj_jours(void) {
     return s_maj_jours;
 }
 
-esp_err_t reglages_definir_maj_jours(uint8_t masque)
-{
+esp_err_t reglages_definir_maj_jours(uint8_t masque) {
     if (masque > 0x7F) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -103,13 +96,11 @@ esp_err_t reglages_definir_maj_jours(uint8_t masque)
     return err;
 }
 
-uint8_t reglages_maj_heure(void)
-{
+uint8_t reglages_maj_heure(void) {
     return s_maj_heure;
 }
 
-esp_err_t reglages_definir_maj_heure(uint8_t heure)
-{
+esp_err_t reglages_definir_maj_heure(uint8_t heure) {
     if (heure >= 24) {
         return ESP_ERR_INVALID_ARG;
     }

@@ -12,7 +12,7 @@
 static const char *TAG = "journal";
 
 #define NVS_ESPACE "drizzle_journal"
-#define NVS_CLE "entrees"
+#define NVS_CLE    "entrees"
 
 /* Disposition en memoire : tete = index de la prochaine case a ecrire,
    nombre = entrees valides (0 a JOURNAL_ENTREES). Les deux tiennent dans un
@@ -25,8 +25,7 @@ typedef struct {
 
 static stockage_t s_stockage;
 
-esp_err_t journal_demarrer(void)
-{
+esp_err_t journal_demarrer(void) {
     memset(&s_stockage, 0, sizeof s_stockage);
 
     nvs_handle_t h;
@@ -38,8 +37,8 @@ esp_err_t journal_demarrer(void)
     esp_err_t err = nvs_get_blob(h, NVS_CLE, &s_stockage, &taille);
     nvs_close(h);
 
-    if (err != ESP_OK || taille != sizeof s_stockage ||
-        s_stockage.nombre > JOURNAL_ENTREES || s_stockage.tete >= JOURNAL_ENTREES) {
+    if (err != ESP_OK || taille != sizeof s_stockage || s_stockage.nombre > JOURNAL_ENTREES ||
+        s_stockage.tete >= JOURNAL_ENTREES) {
         /* Blob absent, tronque ou d'une version precedente : on repart propre
            plutot que de lire des octets qui ne veulent plus rien dire. */
         memset(&s_stockage, 0, sizeof s_stockage);
@@ -51,8 +50,7 @@ esp_err_t journal_demarrer(void)
     return ESP_OK;
 }
 
-static void enregistrer(void)
-{
+static void enregistrer(void) {
     nvs_handle_t h;
     if (nvs_open(NVS_ESPACE, NVS_READWRITE, &h) != ESP_OK) {
         return;
@@ -62,8 +60,7 @@ static void enregistrer(void)
     nvs_close(h);
 }
 
-void journal_noter(const char *format, ...)
-{
+void journal_noter(const char *format, ...) {
     if (format == NULL) {
         return;
     }
@@ -86,8 +83,7 @@ void journal_noter(const char *format, ...)
     enregistrer();
 }
 
-size_t journal_lire(journal_entree_t *dest, size_t max)
-{
+size_t journal_lire(journal_entree_t *dest, size_t max) {
     if (dest == NULL || max == 0) {
         return 0;
     }

@@ -10,9 +10,9 @@
    Une seule source pour l'utilisateur : le broker le verifie, le client local
    s'en sert, le noeud l'utilise. Deux copies qui divergent donneraient un
    systeme ou plus rien ne se parle. */
-#define MQTT_UTILISATEUR   "drizzle"
-#define MQTT_PORT          1883
-#define TOPIC_MESURES      "drizzle/pot/+/mesure"
+#define MQTT_UTILISATEUR "drizzle"
+#define MQTT_PORT        1883
+#define TOPIC_MESURES    "drizzle/pot/+/mesure"
 
 /**
  * Verifie un en-tete HTTP "Authorization: Bearer <jeton>".
@@ -38,7 +38,6 @@ esp_err_t broker_demarrer(void);
  */
 esp_err_t http_demarrer(void);
 
-
 /**
  * Met a jour l'etat d'un pot, appele a chaque mesure recue par MQTT.
  *
@@ -47,5 +46,5 @@ esp_err_t http_demarrer(void);
 /* humidite = instantane (affichage) ; humidite_lissee = moyenne 30 s (decision).
    Les deux sont necessaires : l'une fait vivre l'ecran, l'autre evite qu'un pic
    de bruit declenche une pompe. */
-esp_err_t etat_maj(const char *nom, int humidite, int brut,
-                   int humidite_lissee, int brut_lisse, bool arrosage);
+esp_err_t etat_maj(const char *nom, int humidite, int brut, int humidite_lissee, int brut_lisse,
+                   bool arrosage);

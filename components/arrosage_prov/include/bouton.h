@@ -21,21 +21,21 @@
  * par le reseau : le boitier ne diffuse rien tant que personne n'est devant.
  */
 
-#define BOUTON_GPIO             9
+#define BOUTON_GPIO 9
 
 /** Deux appuis dont chacun dure au moins ce temps. En dessous, c'est un rebond
  *  de contact ou un effleurement, pas une intention. */
-#define BOUTON_APPUI_MIN_MS     40
+#define BOUTON_APPUI_MIN_MS 40
 
 /** Intervalle maximum entre la fin du premier appui et le debut du second.
  *  Plus long, l'utilisateur a appuye deux fois par hasard, pas exprès. */
-#define BOUTON_ENTRE_APPUIS_MS  600
+#define BOUTON_ENTRE_APPUIS_MS 600
 
 /** Duree au-dela de laquelle un appui n'est plus "court" et ne peut donc plus
  *  faire partie d'un double appui. Sans cette borne, un appui long de 3 s
  *  etait compte comme premier appui, puis le doigt encore pose comme second :
  *  un geste d'appairage declenchait le portail. */
-#define BOUTON_APPUI_MAX_MS     800
+#define BOUTON_APPUI_MAX_MS 800
 
 /** Configure la broche du bouton en entree avec tirage interne.
     Sur ces cartes BOOT est actif a l'etat bas. */

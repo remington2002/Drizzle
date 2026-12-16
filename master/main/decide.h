@@ -7,9 +7,9 @@
 
 /** Ce que le maitre doit faire pour un pot, a un instant donne. */
 typedef enum {
-    ACTION_RIEN = 0,     /* sol correct, ou hysteresis non franchie */
-    ACTION_ARROSER,      /* sol trop sec : lancer la pompe */
-    ACTION_SKIP_MAJ,     /* une mise a jour est due : ne rien arroser maintenant */
+    ACTION_RIEN = 0, /* sol correct, ou hysteresis non franchie */
+    ACTION_ARROSER,  /* sol trop sec : lancer la pompe */
+    ACTION_SKIP_MAJ, /* une mise a jour est due : ne rien arroser maintenant */
 } action_t;
 
 /**

@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main.c" "broker.c" "http_server.c" "jeton.c" "mqtt_local.c"
+    SRCS "main.c" "broker.c" "http_server.c" "http_page.c" "http_etat.c" "jeton.c" "mqtt_local.c"
          "maj.c" "maj_version.c" "decide.c" "horloge.c"
          "secrets.c" "appairage.c" "pots.c" "reglages.c" "journal.c" "index_especes.c"
     INCLUDE_DIRS "."

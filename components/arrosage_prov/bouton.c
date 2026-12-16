@@ -17,25 +17,22 @@ static const int NIVEAU_APPUI = 0;
    40 ms, assez large pour ne rien couter en consommation. */
 #define PERIODE_MS 20
 
-static int64_t maintenant_ms(void)
-{
+static int64_t maintenant_ms(void) {
     return esp_timer_get_time() / 1000;
 }
 
-esp_err_t bouton_init(void)
-{
+esp_err_t bouton_init(void) {
     gpio_config_t cfg = {
-        .pin_bit_mask = 1ULL << BOUTON_GPIO,
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE,
+            .pin_bit_mask = 1ULL << BOUTON_GPIO,
+            .mode = GPIO_MODE_INPUT,
+            .pull_up_en = GPIO_PULLUP_ENABLE,
+            .pull_down_en = GPIO_PULLDOWN_DISABLE,
+            .intr_type = GPIO_INTR_DISABLE,
     };
     return gpio_config(&cfg);
 }
 
-bool bouton_appuye(void)
-{
+bool bouton_appuye(void) {
     return gpio_get_level(BOUTON_GPIO) == NIVEAU_APPUI;
 }
 
@@ -50,8 +47,7 @@ bool bouton_appuye(void)
    d'appairage. */
 static bool s_appui_plafonne = false;
 
-static int64_t mesurer_appui(int plafond_ms)
-{
+static int64_t mesurer_appui(int plafond_ms) {
     int64_t debut = maintenant_ms();
     s_appui_plafonne = false;
     while (bouton_appuye()) {
@@ -65,8 +61,7 @@ static int64_t mesurer_appui(int plafond_ms)
     return maintenant_ms() - debut;
 }
 
-bool bouton_attendre_double(int delai_max_ms)
-{
+bool bouton_attendre_double(int delai_max_ms) {
     if (bouton_init() != ESP_OK) {
         ESP_LOGE(TAG, "broche du bouton indisponible");
         return false;
@@ -90,7 +85,8 @@ bool bouton_attendre_double(int delai_max_ms)
         if (s_appui_plafonne) {
             /* C'est un appui LONG (fenetre d'appairage), pas un double. On
                laisse l'autre tache le traiter et on attend le relachement. */
-            ESP_LOGI(TAG, "appui de %lld ms : trop long pour un double, trop court pour un appairage",
+            ESP_LOGI(TAG,
+                     "appui de %lld ms : trop long pour un double, trop court pour un appairage",
                      (long long)d1);
             while (bouton_appuye()) {
                 vTaskDelay(pdMS_TO_TICKS(PERIODE_MS));
@@ -126,14 +122,13 @@ bool bouton_attendre_double(int delai_max_ms)
             continue;
         }
 
-        ESP_LOGW(TAG, "double appui (%lld + %lld ms) : ouverture du portail",
-                 (long long)d1, (long long)d2);
+        ESP_LOGW(TAG, "double appui (%lld + %lld ms) : ouverture du portail", (long long)d1,
+                 (long long)d2);
         return true;
     }
 }
 
-bool bouton_attendre_long(int duree_min_ms, int delai_max_ms)
-{
+bool bouton_attendre_long(int duree_min_ms, int delai_max_ms) {
     int64_t depart = maintenant_ms();
     for (;;) {
         if (delai_max_ms > 0 && (maintenant_ms() - depart) >= delai_max_ms) {
@@ -153,8 +148,7 @@ bool bouton_attendre_long(int duree_min_ms, int delai_max_ms)
 
 /* Tache de fond : un double appui en fonctionnement normal demande l'ouverture
    du portail. Elle ne fait rien tant qu'aucun geste n'est detecte. */
-static void tache_surveillance(void *arg)
-{
+static void tache_surveillance(void *arg) {
     (void)arg;
     for (;;) {
         if (!bouton_attendre_double(0)) {
@@ -176,8 +170,7 @@ static void tache_surveillance(void *arg)
     }
 }
 
-esp_err_t bouton_surveiller(void)
-{
+esp_err_t bouton_surveiller(void) {
     if (bouton_init() != ESP_OK) {
         return ESP_FAIL;
     }

@@ -25,10 +25,10 @@
    ligne « espece cactus (arrosage <8%, arret >25%) » etait coupee au milieu
    du dernier seuil. */
 #define JOURNAL_ENTREES 32
-#define JOURNAL_TEXTE 72
+#define JOURNAL_TEXTE   72
 
 typedef struct {
-    int64_t epoch_s;                  /* 0 si l'heure n'etait pas fiable */
+    int64_t epoch_s; /* 0 si l'heure n'etait pas fiable */
     char texte[JOURNAL_TEXTE];
 } journal_entree_t;
 

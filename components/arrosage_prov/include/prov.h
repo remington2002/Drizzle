@@ -11,25 +11,25 @@
  * le depot, et le meme binaire sert chez tout le monde.
  */
 
-#define PROV_AP_PREFIXE     "Drizzle"
-#define PROV_MAX_SSID       32
-#define PROV_MAX_PASS       64
-#define PROV_PORT_HTTP      80
-#define PROV_TIMEOUT_S      600    /* l'AP se coupe apres 10 min sans configuration */
+#define PROV_AP_PREFIXE "Drizzle"
+#define PROV_MAX_SSID   32
+#define PROV_MAX_PASS   64
+#define PROV_PORT_HTTP  80
+#define PROV_TIMEOUT_S  600 /* l'AP se coupe apres 10 min sans configuration */
 
 typedef struct {
-    bool provisionne;               /* true si un SSID est deja enregistre */
+    bool provisionne; /* true si un SSID est deja enregistre */
     char ssid[PROV_MAX_SSID + 1];
 } prov_etat_t;
 
 /* Un reseau Wi-Fi trouve lors du scan. */
 typedef struct {
     char ssid[PROV_MAX_SSID + 1];
-    int8_t rssi;                    /* force du signal, en dBm (plus haut = mieux) */
-    uint8_t authmode;               /* 0 = ouvert */
+    int8_t rssi;      /* force du signal, en dBm (plus haut = mieux) */
+    uint8_t authmode; /* 0 = ouvert */
 } prov_reseau_t;
 
-#define PROV_SCAN_MAX  30
+#define PROV_SCAN_MAX 30
 
 /**
  * Scanne les reseaux alentour.
@@ -49,8 +49,7 @@ int prov_scanner(prov_reseau_t *liste, int max);
  *
  * @return longueur ecrite, ou -1 si le tampon est trop petit
  */
-int prov_scan_vers_json(const prov_reseau_t *liste, int n,
-                        char *sortie, size_t taille);
+int prov_scan_vers_json(const prov_reseau_t *liste, int n, char *sortie, size_t taille);
 
 /**
  * Nom du boitier, derive de son adresse MAC : "Arrosage-Pot-XXXX".
@@ -65,16 +64,16 @@ int prov_scan_vers_json(const prov_reseau_t *liste, int n,
  */
 esp_err_t prov_nom_boitier(char *dest, size_t taille);
 
-#define PROV_NOM_TAILLE  32
+#define PROV_NOM_TAILLE 32
 
 /* Note : il n'y a plus de code d'acces sur la page de configuration.
    L'ouverture de l'AP par un geste sur le bouton en tient lieu : une fois
    l'AP ouvert, la seule action possible est de saisir un Wi-Fi. */
 
 /* Nombre d'essais errones avant blocage temporaire de la page. */
-#define PROV_ESSAIS_MAX  5
+#define PROV_ESSAIS_MAX 5
 /* Duree du blocage, en secondes, une fois PROV_ESSAIS_MAX atteint. */
-#define PROV_BLOCAGE_S   300
+#define PROV_BLOCAGE_S 300
 
 /**
  * Demarre le point d'acces et le serveur de configuration.
@@ -92,8 +91,7 @@ esp_err_t prov_demarrer(const char *prefixe);
 esp_err_t prov_arreter(void);
 
 /** Lit le Wi-Fi enregistre. Retourne ESP_ERR_NOT_FOUND si jamais configure. */
-esp_err_t prov_lire_wifi(char *ssid, size_t taille_ssid,
-                         char *pass, size_t taille_pass);
+esp_err_t prov_lire_wifi(char *ssid, size_t taille_ssid, char *pass, size_t taille_pass);
 
 /** Efface le Wi-Fi enregistre : le boitier redemandera au prochain demarrage. */
 esp_err_t prov_effacer_wifi(void);
@@ -152,4 +150,3 @@ bool prov_portail_est_demande(void);
 
 /** Efface la demande une fois traitee. */
 void prov_portail_consommer_demande(void);
-

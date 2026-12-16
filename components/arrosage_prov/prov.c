@@ -38,10 +38,9 @@ static int s_essais_rates = 0;
 static int64_t s_bloque_jusqua_ms = 0;
 
 extern const uint8_t prov_html_debut[] asm("_binary_prov_html_start");
-extern const uint8_t prov_html_fin[]   asm("_binary_prov_html_end");
+extern const uint8_t prov_html_fin[] asm("_binary_prov_html_end");
 
-esp_err_t prov_nom_boitier(char *dest, size_t taille)
-{
+esp_err_t prov_nom_boitier(char *dest, size_t taille) {
     if (dest == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -52,8 +51,7 @@ esp_err_t prov_nom_boitier(char *dest, size_t taille)
        renvoye et reflashe chez le client garde son numero.
        Le prototype n'a rien de grave : on passe a l'etape suivante. */
     uint8_t serie[8] = {0};
-    if (esp_efuse_read_field_blob(ESP_EFUSE_USER_DATA, serie, sizeof(serie) * 8)
-            == ESP_OK) {
+    if (esp_efuse_read_field_blob(ESP_EFUSE_USER_DATA, serie, sizeof(serie) * 8) == ESP_OK) {
         /* Zero signifie "jamais grave" : c'est le cas du prototype. */
         uint64_t num = 0;
         for (int i = (int)sizeof(serie) - 1; i >= 0; i--) {
@@ -63,8 +61,7 @@ esp_err_t prov_nom_boitier(char *dest, size_t taille)
             /* 6 chiffres : 1 million de boitiers sans aucune collision, et le
                numero est imprime sur l'etiquette, donc le client sait lequel
                est le sien quand il en possede plusieurs. */
-            int n = snprintf(dest, taille, "%s-%06u",
-                             PROV_AP_PREFIXE, (unsigned)num);
+            int n = snprintf(dest, taille, "%s-%06u", PROV_AP_PREFIXE, (unsigned)num);
             if (n > 0 && (size_t)n < taille) {
                 return ESP_OK;
             }
@@ -78,22 +75,19 @@ esp_err_t prov_nom_boitier(char *dest, size_t taille)
        un prototype, insuffisant a grande echelle : 95 % de collisions des
        10 000 boitiers. Voir docs/identite-boitier.md. */
     uint8_t uid[16] = {0};
-    esp_err_t err = esp_efuse_read_field_blob(ESP_EFUSE_OPTIONAL_UNIQUE_ID,
-                                              uid, sizeof(uid) * 8);
+    esp_err_t err = esp_efuse_read_field_blob(ESP_EFUSE_OPTIONAL_UNIQUE_ID, uid, sizeof(uid) * 8);
     if (err == ESP_OK) {
         /* Nom court : il doit s'afficher entier sur l'ecran d'un telephone,
            ou les SSID longs sont parfois tronques voire masques. 3 octets
            pour un prototype, quelques pots : sans collision realiste. */
-        int n = snprintf(dest, taille, "%s-%02X%02X%02X",
-                         PROV_AP_PREFIXE, uid[5], uid[6], uid[7]);
+        int n = snprintf(dest, taille, "%s-%02X%02X%02X", PROV_AP_PREFIXE, uid[5], uid[6], uid[7]);
         if (n > 0 && (size_t)n < taille) {
             return ESP_OK;
         }
         return ESP_ERR_INVALID_SIZE;
     }
 
-    ESP_LOGW(TAG, "numero de serie illisible (%s), repli sur la MAC",
-             esp_err_to_name(err));
+    ESP_LOGW(TAG, "numero de serie illisible (%s), repli sur la MAC", esp_err_to_name(err));
 
     /* Repli : un nom approximatif vaut mieux qu'un boitier sans nom sur le
        reseau. */
@@ -102,13 +96,11 @@ esp_err_t prov_nom_boitier(char *dest, size_t taille)
     if (err != ESP_OK) {
         return err;
     }
-    int n = snprintf(dest, taille, "%s-%02X%02X%02X",
-                     PROV_AP_PREFIXE, mac[3], mac[4], mac[5]);
+    int n = snprintf(dest, taille, "%s-%02X%02X%02X", PROV_AP_PREFIXE, mac[3], mac[4], mac[5]);
     return (n < 0 || (size_t)n >= taille) ? ESP_ERR_INVALID_SIZE : ESP_OK;
 }
 
-static esp_err_t sauver_wifi(const char *ssid, const char *pass)
-{
+static esp_err_t sauver_wifi(const char *ssid, const char *pass) {
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err != ESP_OK) {
@@ -125,9 +117,7 @@ static esp_err_t sauver_wifi(const char *ssid, const char *pass)
     return err;
 }
 
-esp_err_t prov_lire_wifi(char *ssid, size_t taille_ssid,
-                         char *pass, size_t taille_pass)
-{
+esp_err_t prov_lire_wifi(char *ssid, size_t taille_ssid, char *pass, size_t taille_pass) {
     if (ssid == NULL || pass == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -149,8 +139,7 @@ esp_err_t prov_lire_wifi(char *ssid, size_t taille_ssid,
     return ssid[0] != '\0' ? ESP_OK : ESP_ERR_NOT_FOUND;
 }
 
-esp_err_t prov_effacer_wifi(void)
-{
+esp_err_t prov_effacer_wifi(void) {
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err != ESP_OK) {
@@ -163,14 +152,12 @@ esp_err_t prov_effacer_wifi(void)
     return err;
 }
 
-esp_err_t prov_etat(prov_etat_t *etat)
-{
+esp_err_t prov_etat(prov_etat_t *etat) {
     if (etat == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
     char pass[PROV_MAX_PASS + 1];
-    esp_err_t err = prov_lire_wifi(etat->ssid, sizeof(etat->ssid),
-                                   pass, sizeof(pass));
+    esp_err_t err = prov_lire_wifi(etat->ssid, sizeof(etat->ssid), pass, sizeof(pass));
     etat->provisionne = (err == ESP_OK);
     if (err != ESP_OK) {
         etat->ssid[0] = '\0';
@@ -180,22 +167,20 @@ esp_err_t prov_etat(prov_etat_t *etat)
 
 /* ---------------- serveur HTTP de configuration ---------------- */
 
-static esp_err_t page_handler(httpd_req_t *req)
-{
+static esp_err_t page_handler(httpd_req_t *req) {
     size_t taille = (size_t)(prov_html_fin - prov_html_debut);
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     return httpd_resp_send(req, (const char *)prov_html_debut, taille);
 }
 
 /* Decode une valeur URL (application/x-www-form-urlencoded). */
-static void urldecode(char *dest, size_t taille, const char *src, size_t len)
-{
+static void urldecode(char *dest, size_t taille, const char *src, size_t len) {
     size_t j = 0;
     for (size_t i = 0; i < len && j + 1 < taille; i++) {
         if (src[i] == '+') {
             dest[j++] = ' ';
         } else if (src[i] == '%' && i + 2 < len) {
-            char hex[3] = { src[i + 1], src[i + 2], 0 };
+            char hex[3] = {src[i + 1], src[i + 2], 0};
             dest[j++] = (char)strtol(hex, NULL, 16);
             i += 2;
         } else {
@@ -206,9 +191,8 @@ static void urldecode(char *dest, size_t taille, const char *src, size_t len)
 }
 
 /* Extrait un champ du corps POST. Renvoie true si present. */
-static bool champ(const char *corps, size_t len, const char *nom,
-                  char *sortie, size_t taille_sortie)
-{
+static bool champ(const char *corps, size_t len, const char *nom, char *sortie,
+                  size_t taille_sortie) {
     size_t ln = strlen(nom);
     const char *p = corps;
     const char *fin = corps + len;
@@ -234,8 +218,7 @@ static bool champ(const char *corps, size_t len, const char *nom,
     return false;
 }
 
-static esp_err_t save_handler(httpd_req_t *req)
-{
+static esp_err_t save_handler(httpd_req_t *req) {
     char corps[512];
     int recu = httpd_req_recv(req, corps, sizeof(corps) - 1);
     if (recu <= 0) {
@@ -249,8 +232,7 @@ static esp_err_t save_handler(httpd_req_t *req)
     if (s_bloque_jusqua_ms > maintenant) {
         int reste = (int)((s_bloque_jusqua_ms - maintenant) / 1000);
         char msg[80];
-        snprintf(msg, sizeof(msg),
-                 "trop d'essais errones, patiente %d secondes", reste);
+        snprintf(msg, sizeof(msg), "trop d'essais errones, patiente %d secondes", reste);
         httpd_resp_set_status(req, "429 Too Many Requests");
         return httpd_resp_sendstr(req, msg);
     }
@@ -311,36 +293,31 @@ static esp_err_t save_handler(httpd_req_t *req)
  * captif et ouvre automatiquement la fenetre de connexion. C'est ce mecanisme
  * (et pas une redirection 302) qui fait apparaitre la page sur iOS.
  */
-static esp_err_t captive_ios(httpd_req_t *req)
-{
+static esp_err_t captive_ios(httpd_req_t *req) {
     /* iOS attend exactement "Success" ; sinon il ouvre sa fenetre. */
     httpd_resp_set_type(req, "text/html");
     return httpd_resp_sendstr(req, "<HTML><HEAD><TITLE>Success</TITLE></HEAD>"
                                    "<BODY>Success</BODY></HTML>");
 }
 
-static esp_err_t captive_rediriger(httpd_req_t *req)
-{
+static esp_err_t captive_rediriger(httpd_req_t *req) {
     httpd_resp_set_status(req, "302 Found");
     httpd_resp_set_hdr(req, "Location", "http://192.168.4.1/");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store, no-cache, must-revalidate");
     return httpd_resp_send(req, NULL, 0);
 }
 
-
 /* ---------------- scan des reseaux alentour ---------------- */
 
 /* Tri par signal decroissant : l'utilisateur reconnait sa box plus vite si
    elle est en haut de la liste. */
-static int cmp_rssi(const void *a, const void *b)
-{
+static int cmp_rssi(const void *a, const void *b) {
     const prov_reseau_t *x = (const prov_reseau_t *)a;
     const prov_reseau_t *y = (const prov_reseau_t *)b;
     return (int)y->rssi - (int)x->rssi;
 }
 
-int prov_scanner(prov_reseau_t *liste, int max)
-{
+int prov_scanner(prov_reseau_t *liste, int max) {
     if (liste == NULL || max <= 0) {
         return -1;
     }
@@ -361,13 +338,13 @@ int prov_scanner(prov_reseau_t *liste, int max)
     }
 
     wifi_scan_config_t cfg = {
-        .show_hidden = true,
-        .scan_type = WIFI_SCAN_TYPE_ACTIVE,
-        .scan_time.active.min = 120,
-        .scan_time.active.max = 300,
+            .show_hidden = true,
+            .scan_type = WIFI_SCAN_TYPE_ACTIVE,
+            .scan_time.active.min = 120,
+            .scan_time.active.max = 300,
     };
 
-    err = esp_wifi_scan_start(&cfg, true);   /* true = bloquant */
+    err = esp_wifi_scan_start(&cfg, true); /* true = bloquant */
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "scan : %s", esp_err_to_name(err));
         esp_wifi_set_mode(WIFI_MODE_AP);
@@ -413,8 +390,7 @@ int prov_scanner(prov_reseau_t *liste, int max)
     return n;
 }
 
-static esp_err_t scan_handler(httpd_req_t *req)
-{
+static esp_err_t scan_handler(httpd_req_t *req) {
     static prov_reseau_t liste[PROV_SCAN_MAX];
     /* 30 reseaux * (32 octets echappes + 40 de ponctuation) laisse de la marge. */
     static char json[4096];
@@ -450,15 +426,13 @@ static esp_err_t scan_handler(httpd_req_t *req)
 static char s_info_titre[64] = {0};
 static char s_info_valeur[64] = {0};
 
-esp_err_t prov_definir_info(const char *titre, const char *valeur)
-{
+esp_err_t prov_definir_info(const char *titre, const char *valeur) {
     if (titre == NULL || valeur == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
     /* Copie bornee : un debordement ici ecraserait des variables voisines de
        la page de configuration, donc du code qui parle au Wi-Fi. */
-    if (strlen(titre) >= sizeof(s_info_titre) ||
-        strlen(valeur) >= sizeof(s_info_valeur)) {
+    if (strlen(titre) >= sizeof(s_info_titre) || strlen(valeur) >= sizeof(s_info_valeur)) {
         return ESP_ERR_INVALID_SIZE;
     }
     snprintf(s_info_titre, sizeof(s_info_titre), "%s", titre);
@@ -468,12 +442,10 @@ esp_err_t prov_definir_info(const char *titre, const char *valeur)
 
 /* GET /info : ce que la page affiche en plus du formulaire Wi-Fi.
    Vide sur un pot : il n'a pas de jeton d'interface. */
-static esp_err_t info_handler(httpd_req_t *req)
-{
+static esp_err_t info_handler(httpd_req_t *req) {
     static char json[192];
-    int n = snprintf(json, sizeof(json),
-                     "{\"titre\":\"%s\",\"valeur\":\"%s\"}",
-                     s_info_titre, s_info_valeur);
+    int n = snprintf(json, sizeof(json), "{\"titre\":\"%s\",\"valeur\":\"%s\"}", s_info_titre,
+                     s_info_valeur);
     if (n <= 0 || n >= (int)sizeof(json)) {
         httpd_resp_set_status(req, "500 Internal Server Error");
         return httpd_resp_sendstr(req, "{}");
@@ -485,14 +457,15 @@ static esp_err_t info_handler(httpd_req_t *req)
 
 /* Ferme le point d'acces apres PROV_TIMEOUT_S sans configuration, pour ne pas
    laisser un Wi-Fi ouvert indefiniment. */
-static void tache_coupure_auto(void *arg)
-{
+static void tache_coupure_auto(void *arg) {
     (void)arg;
     vTaskDelay(pdMS_TO_TICKS(PROV_TIMEOUT_S * 1000));
 
     if (s_demarre) {
-        ESP_LOGW(TAG, "personne ne s'est configure en %d min : "
-                      "fermeture du point d'acces", PROV_TIMEOUT_S / 60);
+        ESP_LOGW(TAG,
+                 "personne ne s'est configure en %d min : "
+                 "fermeture du point d'acces",
+                 PROV_TIMEOUT_S / 60);
         /* Redemarrage plutot que poursuite : le boitier repart en mode normal
            et retentera sa connexion au Wi-Fi enregistre, s'il y en a un. */
         esp_restart();
@@ -500,8 +473,7 @@ static void tache_coupure_auto(void *arg)
     vTaskDelete(NULL);
 }
 
-static esp_err_t demarrer_http(void)
-{
+static esp_err_t demarrer_http(void) {
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.server_port = PROV_PORT_HTTP;
     cfg.uri_match_fn = httpd_uri_match_wildcard;
@@ -512,13 +484,12 @@ static esp_err_t demarrer_http(void)
         return err;
     }
 
-    httpd_uri_t u_page = { .uri = "/", .method = HTTP_GET, .handler = page_handler };
-    httpd_uri_t u_save = { .uri = "/save", .method = HTTP_POST, .handler = save_handler };
-    httpd_uri_t u_scan = { .uri = "/scan", .method = HTTP_GET, .handler = scan_handler };
-    httpd_uri_t u_all  = { .uri = "/*", .method = HTTP_GET, .handler = captive_rediriger };
+    httpd_uri_t u_page = {.uri = "/", .method = HTTP_GET, .handler = page_handler};
+    httpd_uri_t u_save = {.uri = "/save", .method = HTTP_POST, .handler = save_handler};
+    httpd_uri_t u_scan = {.uri = "/scan", .method = HTTP_GET, .handler = scan_handler};
+    httpd_uri_t u_all = {.uri = "/*", .method = HTTP_GET, .handler = captive_rediriger};
 
-    httpd_uri_t u_info = {
-        .uri = "/info", .method = HTTP_GET, .handler = info_handler };
+    httpd_uri_t u_info = {.uri = "/info", .method = HTTP_GET, .handler = info_handler};
 
     httpd_register_uri_handler(s_serveur, &u_page);
     httpd_register_uri_handler(s_serveur, &u_save);
@@ -528,14 +499,13 @@ static esp_err_t demarrer_http(void)
     /* iOS : doit repondre "Success" pour declencher la fenetre captive.
        Enregistre avant le catch-all, sinon il ne serait jamais atteint. */
     static const char *const urls_ios[] = {
-        "/hotspot-detect.html",
-        "/library/test/success.html",
-        "/success.txt",
+            "/hotspot-detect.html",
+            "/library/test/success.html",
+            "/success.txt",
     };
     static httpd_uri_t u_ios[3];
     for (int i = 0; i < 3; i++) {
-        u_ios[i] = (httpd_uri_t){ .uri = urls_ios[i], .method = HTTP_GET,
-                                  .handler = captive_ios };
+        u_ios[i] = (httpd_uri_t){.uri = urls_ios[i], .method = HTTP_GET, .handler = captive_ios};
         httpd_register_uri_handler(s_serveur, &u_ios[i]);
     }
 
@@ -543,8 +513,7 @@ static esp_err_t demarrer_http(void)
     return ESP_OK;
 }
 
-esp_err_t prov_demarrer(const char *prefixe)
-{
+esp_err_t prov_demarrer(const char *prefixe) {
     if (s_demarre) {
         return ESP_OK;
     }
@@ -580,8 +549,10 @@ esp_err_t prov_demarrer(const char *prefixe)
     cfg.ap.max_connection = 4;
 
     err = esp_wifi_set_mode(WIFI_MODE_AP);
-    if (err == ESP_OK) err = esp_wifi_set_config(WIFI_IF_AP, &cfg);
-    if (err == ESP_OK) err = esp_wifi_start();
+    if (err == ESP_OK)
+        err = esp_wifi_set_config(WIFI_IF_AP, &cfg);
+    if (err == ESP_OK)
+        err = esp_wifi_start();
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "demarrage AP : %s", esp_err_to_name(err));
         return err;
@@ -619,8 +590,7 @@ esp_err_t prov_demarrer(const char *prefixe)
 /* Le portail a-t-il le droit de s'ouvrir maintenant ?
    Cas 3 et 4 de la spec : jamais pendant un arrosage ni une ecriture de flash.
    Couper la radio au milieu d'une ecriture laisse une image a moitie ecrite. */
-bool prov_portail_possible(void)
-{
+bool prov_portail_possible(void) {
     /* Tant qu'aucun indicateur n'existe, on autorise. Le jour ou l'arrosage et
        l'OTA exposeront leur etat, ce sera le seul endroit a completer. */
     return true;
@@ -633,13 +603,11 @@ bool prov_portail_possible(void)
    Wi-Fi sous les pieds de la tache reseau. */
 static volatile bool s_portail_demande = false;
 
-void prov_demander_portail(void)
-{
+void prov_demander_portail(void) {
     s_portail_demande = true;
 }
 
-bool prov_portail_est_demande(void)
-{
+bool prov_portail_est_demande(void) {
     return s_portail_demande;
 }
 
@@ -648,8 +616,7 @@ bool prov_portail_est_demande(void)
    repart en mode normal, le Wi-Fi etant toujours configure et valide). */
 #define CLE_FORCE "portail_force"
 
-esp_err_t prov_forcer_portail(void)
-{
+esp_err_t prov_forcer_portail(void) {
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err != ESP_OK) {
@@ -663,8 +630,7 @@ esp_err_t prov_forcer_portail(void)
     return err;
 }
 
-esp_err_t prov_forcage_consomme(void)
-{
+esp_err_t prov_forcage_consomme(void) {
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err != ESP_OK) {
@@ -676,8 +642,7 @@ esp_err_t prov_forcage_consomme(void)
     return err;
 }
 
-bool prov_portail_force(void)
-{
+bool prov_portail_force(void) {
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READONLY, &h) != ESP_OK) {
         return false;
@@ -688,13 +653,11 @@ bool prov_portail_force(void)
     return err == ESP_OK && v == 1;
 }
 
-void prov_portail_consommer_demande(void)
-{
+void prov_portail_consommer_demande(void) {
     s_portail_demande = false;
 }
 
-esp_err_t prov_arreter(void)
-{
+esp_err_t prov_arreter(void) {
     if (!s_demarre) {
         return ESP_OK;
     }

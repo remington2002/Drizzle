@@ -23,10 +23,10 @@ static bool s_connecte = false;
 static char s_topic[64];
 static int64_t s_derniere_pub_ms = 0;
 
-static void sur_evenement(void *arg, esp_event_base_t base, int32_t id, void *donnees)
-{
-    (void)arg; (void)base;
-    esp_mqtt_event_handle_t ev = donnees;
+static void sur_evenement(void *arg, esp_event_base_t base, int32_t id, void *donnees) {
+    (void)arg;
+    (void)base;
+    (void)donnees;
 
     switch ((esp_mqtt_event_id_t)id) {
     case MQTT_EVENT_CONNECTED:
@@ -53,8 +53,7 @@ static void sur_evenement(void *arg, esp_event_base_t base, int32_t id, void *do
     }
 }
 
-esp_err_t mqtt_noeud_demarrer(const char *hote)
-{
+esp_err_t mqtt_noeud_demarrer(const char *hote) {
     if (hote == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -71,19 +70,19 @@ esp_err_t mqtt_noeud_demarrer(const char *hote)
     snprintf(s_topic, sizeof(s_topic), "drizzle/pot/%s/mesure", nom);
 
     esp_mqtt_client_config_t cfg = {
-        .broker.address.hostname = hote,
-        .broker.address.transport = MQTT_TRANSPORT_OVER_TCP,
-        .broker.address.port = MQTT_PORT_DEFAUT,
-        .credentials.username = MQTT_UTILISATEUR,
-        /* Mot de passe recu du maitre a l'appairage, lu dans la NVS du pot.
-           NULL tant que le pot n'est pas appaire : dans ce cas on ne publie
-           pas (le broker refuserait), mais la mesure et l'arrosage local
-           continuent. On ne compile JAMAIS ce secret. */
-        .credentials.authentication.password = mqtt_noeud_mot_de_passe(),
-        .session.keepalive = 60,
-        /* 5 s : assez court pour qu'un maitre redemarre se retrouve vite, assez
-           long pour ne pas marteler le reseau. */
-        .network.reconnect_timeout_ms = 5000,
+            .broker.address.hostname = hote,
+            .broker.address.transport = MQTT_TRANSPORT_OVER_TCP,
+            .broker.address.port = MQTT_PORT_DEFAUT,
+            .credentials.username = MQTT_UTILISATEUR,
+            /* Mot de passe recu du maitre a l'appairage, lu dans la NVS du pot.
+               NULL tant que le pot n'est pas appaire : dans ce cas on ne publie
+               pas (le broker refuserait), mais la mesure et l'arrosage local
+               continuent. On ne compile JAMAIS ce secret. */
+            .credentials.authentication.password = mqtt_noeud_mot_de_passe(),
+            .session.keepalive = 60,
+            /* 5 s : assez court pour qu'un maitre redemarre se retrouve vite, assez
+               long pour ne pas marteler le reseau. */
+            .network.reconnect_timeout_ms = 5000,
     };
 
     s_client = esp_mqtt_client_init(&cfg);
@@ -99,8 +98,7 @@ esp_err_t mqtt_noeud_demarrer(const char *hote)
 }
 
 void mqtt_noeud_publier(int humidite, int brut, int humidite_lissee, int brut_lisse,
-                        bool arrosage)
-{
+                        bool arrosage) {
     if (!s_connecte || s_client == NULL) {
         return;
     }
@@ -118,8 +116,7 @@ void mqtt_noeud_publier(int humidite, int brut, int humidite_lissee, int brut_li
     int n = snprintf(charge, sizeof(charge),
                      "{\"humidite\":%d,\"brut\":%d,\"humidite_lissee\":%d,"
                      "\"brut_lisse\":%d,\"arrosage\":%s}",
-                     humidite, brut, humidite_lissee, brut_lisse,
-                     arrosage ? "true" : "false");
+                     humidite, brut, humidite_lissee, brut_lisse, arrosage ? "true" : "false");
     if (n <= 0 || n >= (int)sizeof(charge)) {
         return;
     }
@@ -129,8 +126,7 @@ void mqtt_noeud_publier(int humidite, int brut, int humidite_lissee, int brut_li
     esp_mqtt_client_publish(s_client, s_topic, charge, n, 0, 0);
 }
 
-bool mqtt_noeud_connecte(void)
-{
+bool mqtt_noeud_connecte(void) {
     return s_connecte;
 }
 
@@ -139,13 +135,12 @@ bool mqtt_noeud_connecte(void)
    reveler d'exploitable. */
 #define NVS_ESPACE_MQTT "drizzle_mqtt"
 #define CLE_MDP         "mdp"
-#define MDP_MAX         65   /* 64 utiles + zero final */
+#define MDP_MAX         65 /* 64 utiles + zero final */
 
 static char s_mdp[MDP_MAX];
 static bool s_mdp_lu = false;
 
-const char *mqtt_noeud_mot_de_passe(void)
-{
+const char *mqtt_noeud_mot_de_passe(void) {
     if (s_mdp_lu && s_mdp[0] != '\0') {
         return s_mdp;
     }
@@ -169,8 +164,7 @@ const char *mqtt_noeud_mot_de_passe(void)
     return s_mdp;
 }
 
-esp_err_t mqtt_noeud_definir_mot_de_passe(const char *mdp)
-{
+esp_err_t mqtt_noeud_definir_mot_de_passe(const char *mdp) {
     if (mdp == NULL || mdp[0] == '\0' || strlen(mdp) >= MDP_MAX) {
         return ESP_ERR_INVALID_ARG;
     }

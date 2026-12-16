@@ -36,7 +36,7 @@ static const char *TAG = "node";
  * secondes : cinq minutes suffisent pour decider d'un arrosage, et le sommeil
  * profond ramene la consommation a quelques microamperes entre deux reveils.
  */
-#define REVEIL_S            300
+#define REVEIL_S 300
 
 /* Mesures prises a chaque reveil, espacees de 250 ms.
  *
@@ -45,20 +45,20 @@ static const char *TAG = "node";
  * ouvrir une pompe -- mais il n'y a plus de fenetre glissante a maintenir en
  * memoire entre deux sommeils, puisque la memoire est effacee a chaque reveil.
  */
-#define NB_MESURES          8
-#define ESPACEMENT_MS       250
+#define NB_MESURES    8
+#define ESPACEMENT_MS 250
 
 /* Attente maximale de la connexion MQTT apres le Wi-Fi. Au-dela, on publie
    quand meme ce qu'on peut et on retourne dormir : un pot qui reste eveille
    parce que le broker traine viderait sa batterie pour rien. */
-#define MQTT_ATTENTE_MS     6000
+#define MQTT_ATTENTE_MS 6000
 
 /* Duree d'affichage de la LED a chaque reveil. La LED dit une seule chose --
    « je joins le maitre ou non » -- et elle doit le dire sans rester allumee :
    une WS2812 en veille permanente se voit dans un salon la nuit et coute plus
    cher que tout le reste du cycle.
  */
-#define LED_MS              400
+#define LED_MS 400
 
 /* ------------------------------------------------------------------ */
 /* Garde d'arrosage                                                   */
@@ -78,13 +78,11 @@ static const char *TAG = "node";
  */
 static volatile int64_t s_eveil_jusqua_ms = 0;
 
-static int64_t maintenant_ms(void)
-{
+static int64_t maintenant_ms(void) {
     return esp_timer_get_time() / 1000;
 }
 
-void noeud_garder_eveille(int duree_ms)
-{
+void noeud_garder_eveille(int duree_ms) {
     int64_t fin = maintenant_ms() + duree_ms;
     if (fin > s_eveil_jusqua_ms) {
         s_eveil_jusqua_ms = fin;
@@ -92,8 +90,7 @@ void noeud_garder_eveille(int duree_ms)
 }
 
 /* Attend la fin d'un arrosage en cours avant d'autoriser le sommeil. */
-static void attendre_fin_arrosage(void)
-{
+static void attendre_fin_arrosage(void) {
     while (s_eveil_jusqua_ms > maintenant_ms()) {
         vTaskDelay(pdMS_TO_TICKS(200));
     }
@@ -103,20 +100,34 @@ static void attendre_fin_arrosage(void)
 /* Un cycle de reveil                                                 */
 /* ------------------------------------------------------------------ */
 
+/* Une mesure complete, telle qu'elle circule ensuite.
+ *
+ * Avant, mesurer() remplissait quatre pointeurs et chaque appelant devait
+ * repasser les arguments dans le bon ordre a mqtt_noeud_publier() : deux
+ * endroits a corriger si le format change, et une inversion d'indice qui ne
+ * produit aucune erreur de compilation (pct et lisse sont tous deux des int).
+ */
+typedef struct {
+    bool ok;        /* au moins une lecture valide */
+    uint16_t brut;  /* derniere lecture, en points ADC */
+    int pct;        /* % de la derniere lecture */
+    uint16_t lisse; /* moyenne des lectures valides */
+    int pct_lisse;  /* % de la moyenne */
+} mesure_t;
+
 /* Mesure : la sonde est alimentee le temps de la lecture (sensor_lire_brut
    s'en charge), ce qui evite qu'elle chauffe et fasse deriver la mesure. */
-static bool mesurer(uint16_t *brut_out, int *pct_out, int *brut_lisse_out, int *pct_lisse_out)
-{
+static mesure_t mesurer(void) {
+    mesure_t m = {.ok = false, .brut = 0, .pct = -1, .lisse = 0, .pct_lisse = -1};
     uint32_t somme = 0;
     int n = 0;
-    uint16_t dernier = 0;
 
     for (int i = 0; i < NB_MESURES; i++) {
         uint16_t brut = 0;
         esp_err_t err = sensor_lire_brut(&brut);
         if (err == ESP_OK) {
             somme += brut;
-            dernier = brut;
+            m.brut = brut;
             n++;
         } else {
             /* La cause exacte, pas seulement « echec » : apres un reveil de
@@ -130,36 +141,39 @@ static bool mesurer(uint16_t *brut_out, int *pct_out, int *brut_lisse_out, int *
     }
 
     if (n == 0) {
-        return false;
+        ESP_LOGE(TAG, "mesure impossible");
+        return m;
     }
-    uint16_t lisse = (uint16_t)(somme / (uint32_t)n);
-    *brut_out = dernier;
-    *pct_out = sensor_brut_vers_pct(dernier);
-    *brut_lisse_out = lisse;
-    *pct_lisse_out = sensor_brut_vers_pct(lisse);
-    return true;
+
+    m.ok = true;
+    m.lisse = (uint16_t)(somme / (uint32_t)n);
+    m.pct = sensor_brut_vers_pct(m.brut);
+    m.pct_lisse = sensor_brut_vers_pct(m.lisse);
+    ESP_LOGI(TAG, "brut=%4u (%3d%%)  moy2s=%4d (%3d%%)", m.brut, m.pct, m.lisse, m.pct_lisse);
+    return m;
 }
 
-static void cycle(void)
-{
-    uint16_t brut = 0;
-    int pct = -1, lisse = 0, pct_lisse = -1;
-    bool mesure_ok = mesurer(&brut, &pct, &lisse, &pct_lisse);
-
-    if (mesure_ok) {
-        ESP_LOGI(TAG, "brut=%4u (%3d%%)  moy2s=%4d (%3d%%)", brut, pct, lisse, pct_lisse);
+/* Publication : un seul endroit sait ce qu'on envoie au maitre.
+   Une mesure ratee n'est PAS un silence : on publie -1, qui veut dire « je suis
+   la, ma sonde ne repond pas ». Se taire ferait passer un fil debranche pour un
+   boitier eteint. */
+static void publier(const mesure_t *m) {
+    if (m->ok) {
+        mqtt_noeud_publier(m->pct, m->brut, m->pct_lisse, m->lisse, false);
     } else {
-        /* Se taire ferait passer un fil debranche pour un boitier eteint. On
-           publie -1, qui veut dire « je suis la, ma sonde ne repond pas ». */
-        ESP_LOGE(TAG, "mesure impossible");
+        mqtt_noeud_publier(-1, 0, -1, 0, false);
     }
+}
+
+static void cycle(void) {
+    mesure_t m = mesurer();
 
     /* Etat du reseau : c'est la seule chose que la LED dit. */
     wifi_sta_resultat_t wifi = wifi_sta_connecter();
     led_etat(wifi == WIFI_STA_CONNECTE ? LED_RESEAU_OK : LED_RESEAU_PERDU);
 
     if (wifi == WIFI_STA_CONNECTE) {
-        char hote[16] = { 0 };
+        char hote[16] = {0};
         if (decouverte_maitre(hote, sizeof hote) == ESP_OK) {
             if (mqtt_noeud_demarrer(hote) == ESP_OK) {
                 /* Attente bornee : le client se connecte en tache de fond. */
@@ -167,7 +181,7 @@ static void cycle(void)
                 while (!mqtt_noeud_connecte() && maintenant_ms() < limite) {
                     vTaskDelay(pdMS_TO_TICKS(100));
                 }
-                mqtt_noeud_publier(pct, brut, pct_lisse, lisse, false);
+                publier(&m);
             } else {
                 ESP_LOGW(TAG, "MQTT indisponible");
             }
@@ -195,25 +209,21 @@ static void cycle(void)
  * mesure plus pendant qu'on le regarde sur la table est indistinguishable d'un
  * boitier en panne. Le banc doit montrer ce que montrera le terrain -- une
  * mesure qui evolue -- avec seulement la cadence de la table.
+ *
+ * Ici la LED reste ALLUMEE en permanence, contrairement au terrain : le cable
+ * fournit le courant, donc l'afficheur ne coute rien, et c'est pendant le
+ * developpement qu'on a besoin de lire l'etat du reseau d'un coup d'oeil.
  */
-static void boucle_de_banc(void)
-{
+static void boucle_de_banc(void) {
     while (true) {
-        uint16_t brut = 0;
-        int pct = -1, lisse = 0, pct_lisse = -1;
-        if (mesurer(&brut, &pct, &lisse, &pct_lisse)) {
-            ESP_LOGI(TAG, "brut=%4u (%3d%%)  moy2s=%4d (%3d%%)", brut, pct, lisse, pct_lisse);
-            mqtt_noeud_publier(pct, brut, pct_lisse, lisse, false);
-        } else {
-            ESP_LOGE(TAG, "mesure impossible");
-            mqtt_noeud_publier(-1, 0, -1, 0, false);
-        }
+        mesure_t m = mesurer();
+        publier(&m);
+        led_etat(mqtt_noeud_connecte() ? LED_RESEAU_OK : LED_RESEAU_PERDU);
         vTaskDelay(pdMS_TO_TICKS(2000));
     }
 }
 
-void app_main(void)
-{
+void app_main(void) {
     ESP_LOGI(TAG, "arrosage %s", arrosage_version_string());
 
     esp_err_t err = nvs_flash_init();
@@ -249,11 +259,11 @@ void app_main(void)
     ESP_LOGI(TAG, "Wi-Fi enregistre : '%s'", etat.ssid);
 
     sensor_config_t cfg = {
-        .adc_gpio = 0,             /* broche 0 = seul ADC valide sur cette carte */
-        .power_gpio = 5,           /* alimentation pilotee : la sonde chauffe si elle reste alimentee */
-        .inverse = true,           /* Octopus EF04027 : la valeur monte en s'humidifiant */
-        .cal_sec = 0,              /* point sec non mesure : le % n'est qu'une tendance */
-        .cal_humide = 2510,
+            .adc_gpio = 0,   /* broche 0 = seul ADC valide sur cette carte */
+            .power_gpio = 5, /* alimentation pilotee : la sonde chauffe si elle reste alimentee */
+            .inverse = true, /* Octopus EF04027 : la valeur monte en s'humidifiant */
+            .cal_sec = 0,    /* point sec non mesure : le % n'est qu'une tendance */
+            .cal_humide = 2510,
     };
     err = sensor_init(&cfg);
     if (err != ESP_OK) {

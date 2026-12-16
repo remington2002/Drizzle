@@ -34,7 +34,7 @@ static const char *TAG = "master";
    NVS (cf. secrets.h). */
 /* Depôt GitHub ou sont publiees les versions. Vide tant qu'aucune release
    n'existe : la detection tourne alors a vide sans erreur bloquante. */
-#define MAJ_DEPOT  "remington2002/Drizzle"
+#define MAJ_DEPOT "remington2002/Drizzle"
 
 esp_err_t mqtt_demarrer_local(void);
 
@@ -43,8 +43,7 @@ esp_err_t mqtt_demarrer_local(void);
    Sans elle, le maître reste joignable sur le reseau local mais un changement
    de box le laisse muet jusqu'au prochain debranchement. La reconnexion est
    ici et non dans wifi_sta, qui reste volontairement sans etat. */
-static void tache_supervision(void *arg)
-{
+static void tache_supervision(void *arg) {
     (void)arg;
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(30000));
@@ -62,8 +61,7 @@ static void tache_supervision(void *arg)
     }
 }
 
-void app_main(void)
-{
+void app_main(void) {
     ESP_LOGI(TAG, "Drizzle maitre %s", arrosage_version_string());
 
     esp_err_t err = nvs_flash_init();
@@ -109,8 +107,7 @@ void app_main(void)
        sans rien detruire). Le bouton ne sert plus qu'a ouvrir le portail. */
     esp_err_t berr = bouton_init();
     if (berr != ESP_OK) {
-        ESP_LOGW(TAG, "bouton indisponible (%s), demarrage normal",
-                 esp_err_to_name(berr));
+        ESP_LOGW(TAG, "bouton indisponible (%s), demarrage normal", esp_err_to_name(berr));
     }
 
     /* Premier demarrage ou Wi-Fi efface : point d'acces de configuration.
@@ -128,8 +125,8 @@ void app_main(void)
     bool force = prov_portail_force();
     if (force) {
         ESP_LOGW(TAG, "portail force : ouverture demandee par le bouton");
-        prov_forcage_consomme();   /* une seule fois, pas a chaque boot */
-        etat.provisionne = false;  /* on passe par le chemin du portail */
+        prov_forcage_consomme();  /* une seule fois, pas a chaque boot */
+        etat.provisionne = false; /* on passe par le chemin du portail */
     }
 
     if (!etat.provisionne) {
@@ -163,8 +160,7 @@ void app_main(void)
            meme -- c'est tout l'interet. */
         index_demarrer();
         ESP_LOGI(TAG, "RAM libre : %u o (minimum atteint : %u o)",
-                 (unsigned)esp_get_free_heap_size(),
-                 (unsigned)esp_get_minimum_free_heap_size());
+                 (unsigned)esp_get_free_heap_size(), (unsigned)esp_get_minimum_free_heap_size());
     } else {
         /* Le maître peut tourner sans Wi-Fi : le broker et l'UI fonctionnent
            en local, et la supervision retentera. Il perd en revanche la

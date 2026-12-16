@@ -9,13 +9,12 @@
  * securite du maître qui peut se verifier sans materiel.
  */
 
-#define JETON_TAILLE  32
+#define JETON_TAILLE 32
 
 /* Comparaison a temps constant. Une comparaison naive s'arrete au premier
    caractere different, et le temps de reponse revele alors le jeton
    caractere par caractere. */
-static bool egal_a_temps_constant(const char *a, const char *b, size_t n)
-{
+static bool egal_a_temps_constant(const char *a, const char *b, size_t n) {
     unsigned char diff = 0;
     for (size_t i = 0; i < n; i++) {
         diff |= (unsigned char)(a[i] ^ b[i]);
@@ -23,8 +22,7 @@ static bool egal_a_temps_constant(const char *a, const char *b, size_t n)
     return diff == 0;
 }
 
-bool jeton_valide(const char *entete_authorization, const char *jeton_attendu)
-{
+bool jeton_valide(const char *entete_authorization, const char *jeton_attendu) {
     if (entete_authorization == NULL || jeton_attendu == NULL) {
         return false;
     }

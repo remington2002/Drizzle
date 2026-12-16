@@ -13,7 +13,7 @@
 
 static const char *TAG = "decouverte";
 
-#define NVS_ESPACE "drizzle_net"
+#define NVS_ESPACE     "drizzle_net"
 #define NVS_CLE_MAITRE "maitre"
 
 /* Attente d'une reponse a une sonde directe : un maitre present repond en
@@ -29,8 +29,7 @@ static volatile bool s_serveur_lance = false;
 /* Cote maitre : repondre aux pots qui cherchent                       */
 /* ------------------------------------------------------------------ */
 
-static void tache_servir(void *arg)
-{
+static void tache_servir(void *arg) {
     (void)arg;
 
     int s = socket(AF_INET, SOCK_DGRAM, IPPROTO_IP);
@@ -93,8 +92,7 @@ static void tache_servir(void *arg)
     }
 }
 
-esp_err_t decouverte_servir(void)
-{
+esp_err_t decouverte_servir(void) {
     if (s_serveur_lance) {
         return ESP_OK;
     }
@@ -110,8 +108,7 @@ esp_err_t decouverte_servir(void)
 /* Cote noeud : trouver le maitre                                      */
 /* ------------------------------------------------------------------ */
 
-static bool lire_memoire(char *hote, size_t taille)
-{
+static bool lire_memoire(char *hote, size_t taille) {
     nvs_handle_t h;
     if (nvs_open(NVS_ESPACE, NVS_READONLY, &h) != ESP_OK) {
         return false;
@@ -125,8 +122,7 @@ static bool lire_memoire(char *hote, size_t taille)
     return true;
 }
 
-static void ecrire_memoire(const char *hote)
-{
+static void ecrire_memoire(const char *hote) {
     nvs_handle_t h;
     if (nvs_open(NVS_ESPACE, NVS_READWRITE, &h) != ESP_OK) {
         return;
@@ -136,8 +132,7 @@ static void ecrire_memoire(const char *hote)
     nvs_close(h);
 }
 
-void decouverte_oublier(void)
-{
+void decouverte_oublier(void) {
     nvs_handle_t h;
     if (nvs_open(NVS_ESPACE, NVS_READWRITE, &h) != ESP_OK) {
         return;
@@ -148,8 +143,7 @@ void decouverte_oublier(void)
 }
 
 /* Envoie une sonde et attend la reponse. `vers` NULL = diffusion. */
-static bool sonder(int s, const char *vers, int attente_ms, char *hote, size_t taille)
-{
+static bool sonder(int s, const char *vers, int attente_ms, char *hote, size_t taille) {
     struct sockaddr_in d;
     memset(&d, 0, sizeof d);
     d.sin_family = AF_INET;
@@ -194,8 +188,7 @@ static bool sonder(int s, const char *vers, int attente_ms, char *hote, size_t t
     return true;
 }
 
-esp_err_t decouverte_maitre(char *hote, size_t taille)
-{
+esp_err_t decouverte_maitre(char *hote, size_t taille) {
     if (hote == NULL || taille < 16) {
         return ESP_ERR_INVALID_ARG;
     }

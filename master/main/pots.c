@@ -26,12 +26,11 @@ typedef struct {
 } entree_t;
 
 static entree_t s_pots[MAX_POTS];
-static int      s_nb = 0;
+static int s_nb = 0;
 
 /* Serialise toute la liste : la NVS ne permet pas d'enumerer les cles, il
    faut donc garder la liste elle-meme sous une cle unique. */
-static esp_err_t sauver_tout(void)
-{
+static esp_err_t sauver_tout(void) {
     cJSON *liste = cJSON_CreateArray();
     if (liste == NULL) {
         return ESP_ERR_NO_MEM;
@@ -78,8 +77,7 @@ static esp_err_t sauver_tout(void)
     return err;
 }
 
-esp_err_t pots_demarrer(void)
-{
+esp_err_t pots_demarrer(void) {
     s_nb = 0;
 
     nvs_handle_t h;
@@ -130,14 +128,10 @@ esp_err_t pots_demarrer(void)
         if (cJSON_IsString(et) && et->valuestring != NULL) {
             strncpy(e->etiquette, et->valuestring, sizeof(e->etiquette) - 1);
         }
-        e->cfg.espece_id = (uint8_t)cJSON_GetNumberValue(
-            cJSON_GetObjectItem(o, "e"));
-        e->cfg.seuil_arrosage = (uint16_t)cJSON_GetNumberValue(
-            cJSON_GetObjectItem(o, "a"));
-        e->cfg.seuil_arret = (uint16_t)cJSON_GetNumberValue(
-            cJSON_GetObjectItem(o, "b"));
-        e->cfg.intervalle_reveil_s = (uint16_t)cJSON_GetNumberValue(
-            cJSON_GetObjectItem(o, "i"));
+        e->cfg.espece_id = (uint8_t)cJSON_GetNumberValue(cJSON_GetObjectItem(o, "e"));
+        e->cfg.seuil_arrosage = (uint16_t)cJSON_GetNumberValue(cJSON_GetObjectItem(o, "a"));
+        e->cfg.seuil_arret = (uint16_t)cJSON_GetNumberValue(cJSON_GetObjectItem(o, "b"));
+        e->cfg.intervalle_reveil_s = (uint16_t)cJSON_GetNumberValue(cJSON_GetObjectItem(o, "i"));
 
         if (config_valider(&e->cfg) != ESP_OK) {
             /* Une entree incoherente ne doit pas etre chargee : elle ferait
@@ -154,9 +148,7 @@ esp_err_t pots_demarrer(void)
     return ESP_OK;
 }
 
-esp_err_t pots_enregistrer(const char *nom, const pot_config_t *cfg,
-                           const char *etiquette)
-{
+esp_err_t pots_enregistrer(const char *nom, const pot_config_t *cfg, const char *etiquette) {
     if (nom == NULL || cfg == NULL || nom[0] == '\0') {
         return ESP_ERR_INVALID_ARG;
     }
@@ -189,8 +181,7 @@ esp_err_t pots_enregistrer(const char *nom, const pot_config_t *cfg,
     return sauver_tout();
 }
 
-bool pots_etiquette(const char *nom, char *out, size_t taille)
-{
+bool pots_etiquette(const char *nom, char *out, size_t taille) {
     if (nom == NULL || out == NULL || taille == 0) {
         return false;
     }
@@ -203,8 +194,7 @@ bool pots_etiquette(const char *nom, char *out, size_t taille)
     return false;
 }
 
-bool pots_lire(const char *nom, pot_config_t *out)
-{
+bool pots_lire(const char *nom, pot_config_t *out) {
     if (nom == NULL || out == NULL) {
         return false;
     }
@@ -217,17 +207,14 @@ bool pots_lire(const char *nom, pot_config_t *out)
     return false;
 }
 
-int pots_nombre(void)
-{
+int pots_nombre(void) {
     return s_nb;
 }
 
-const char *pots_nom(int i)
-{
+const char *pots_nom(int i) {
     return (i >= 0 && i < s_nb) ? s_pots[i].nom : NULL;
 }
 
-const pot_config_t *pots_config(int i)
-{
+const pot_config_t *pots_config(int i) {
     return (i >= 0 && i < s_nb) ? &s_pots[i].cfg : NULL;
 }

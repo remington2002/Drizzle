@@ -11,8 +11,7 @@ static const char *TAG = "config";
 static const char *NVS_NAMESPACE = "arrosage";
 static const char *NVS_KEY_POT = "pot";
 
-void config_defaut(pot_config_t *out)
-{
+void config_defaut(pot_config_t *out) {
     if (out == NULL) {
         return;
     }
@@ -22,8 +21,7 @@ void config_defaut(pot_config_t *out)
     out->espece_id = 0;
 }
 
-esp_err_t config_valider(const pot_config_t *c)
-{
+esp_err_t config_valider(const pot_config_t *c) {
     if (c == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -43,8 +41,7 @@ esp_err_t config_valider(const pot_config_t *c)
     return ESP_OK;
 }
 
-esp_err_t config_load_pot(pot_config_t *out)
-{
+esp_err_t config_load_pot(pot_config_t *out) {
     if (out == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -74,8 +71,7 @@ esp_err_t config_load_pot(pot_config_t *out)
     return ESP_OK;
 }
 
-esp_err_t config_save_pot(const pot_config_t *in)
-{
+esp_err_t config_save_pot(const pot_config_t *in) {
     esp_err_t err = config_valider(in);
     if (err != ESP_OK) {
         return err;
@@ -95,8 +91,7 @@ esp_err_t config_save_pot(const pot_config_t *in)
     return err;
 }
 
-esp_err_t config_export_json(const pot_config_t *in, char *buf, size_t buf_len)
-{
+esp_err_t config_export_json(const pot_config_t *in, char *buf, size_t buf_len) {
     if (in == NULL || buf == NULL || buf_len == 0) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -129,8 +124,7 @@ esp_err_t config_export_json(const pot_config_t *in, char *buf, size_t buf_len)
     return err;
 }
 
-esp_err_t config_import_json(const char *json, size_t len, pot_config_t *out)
-{
+esp_err_t config_import_json(const char *json, size_t len, pot_config_t *out) {
     if (json == NULL || out == NULL || len == 0) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -159,8 +153,7 @@ esp_err_t config_import_json(const char *json, size_t len, pot_config_t *out)
     cJSON *iv = cJSON_GetObjectItemCaseSensitive(root, "intervalle_s");
     cJSON *es = cJSON_GetObjectItemCaseSensitive(root, "espece");
 
-    if (!cJSON_IsNumber(sa) || !cJSON_IsNumber(sr) ||
-        !cJSON_IsNumber(iv) || !cJSON_IsNumber(es)) {
+    if (!cJSON_IsNumber(sa) || !cJSON_IsNumber(sr) || !cJSON_IsNumber(iv) || !cJSON_IsNumber(es)) {
         err = ESP_ERR_INVALID_ARG;
         goto fin;
     }

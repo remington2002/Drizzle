@@ -17,8 +17,7 @@ static const char HEX[] = "0123456789abcdef";
 
 /* Ecrit une chaine JSON echappee dans dest. Renvoie le nombre d'octets ecrits,
    ou -1 si la place manque. */
-static int echapper(char *dest, size_t taille, const char *src)
-{
+static int echapper(char *dest, size_t taille, const char *src) {
     size_t j = 0;
     for (size_t i = 0; src[i] != '\0'; i++) {
         unsigned char c = (unsigned char)src[i];
@@ -26,14 +25,27 @@ static int echapper(char *dest, size_t taille, const char *src)
         char seq[7];
         size_t lremp = 0;
 
-        if (c == '"')       { remp = "\\\""; lremp = 2; }
-        else if (c == '\\') { remp = "\\\\"; lremp = 2; }
-        else if (c == '\n')  { remp = "\\n";  lremp = 2; }
-        else if (c == '\r')  { remp = "\\r";  lremp = 2; }
-        else if (c == '\t')  { remp = "\\t";  lremp = 2; }
-        else if (c < 0x20) {
+        if (c == '"') {
+            remp = "\\\"";
+            lremp = 2;
+        } else if (c == '\\') {
+            remp = "\\\\";
+            lremp = 2;
+        } else if (c == '\n') {
+            remp = "\\n";
+            lremp = 2;
+        } else if (c == '\r') {
+            remp = "\\r";
+            lremp = 2;
+        } else if (c == '\t') {
+            remp = "\\t";
+            lremp = 2;
+        } else if (c < 0x20) {
             /* Caractere de controle : notation \u00XX */
-            seq[0] = '\\'; seq[1] = 'u'; seq[2] = '0'; seq[3] = '0';
+            seq[0] = '\\';
+            seq[1] = 'u';
+            seq[2] = '0';
+            seq[3] = '0';
             seq[4] = HEX[(c >> 4) & 0xF];
             seq[5] = HEX[c & 0xF];
             seq[6] = '\0';
@@ -56,9 +68,7 @@ static int echapper(char *dest, size_t taille, const char *src)
     return (int)j;
 }
 
-int prov_scan_vers_json(const prov_reseau_t *liste, int n,
-                        char *sortie, size_t taille)
-{
+int prov_scan_vers_json(const prov_reseau_t *liste, int n, char *sortie, size_t taille) {
     if (liste == NULL || sortie == NULL || taille == 0) {
         return -1;
     }
@@ -82,10 +92,8 @@ int prov_scan_vers_json(const prov_reseau_t *liste, int n,
             continue;
         }
 
-        r = snprintf(sortie + j, taille - j,
-                     "%s{\"s\":\"%s\",\"r\":%d,\"o\":%d}",
-                     i > 0 ? "," : "", nom, (int)liste[i].rssi,
-                     liste[i].authmode != 0 ? 1 : 0);
+        r = snprintf(sortie + j, taille - j, "%s{\"s\":\"%s\",\"r\":%d,\"o\":%d}", i > 0 ? "," : "",
+                     nom, (int)liste[i].rssi, liste[i].authmode != 0 ? 1 : 0);
         if (r < 0 || (size_t)r >= taille - j) {
             return -1;
         }

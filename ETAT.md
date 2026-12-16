@@ -128,6 +128,39 @@ Reste a verifier : le comportement sur une alimentation sans donnees (chargeur
 chargeur le fait passer pour un ordinateur, le pot ne dormira jamais sur
 batterie. A eprouver avec un chargeur, pas avec le PC.
 
+## Optimisation du code (fait)
+
+Trois chantiers, plus deux findings trouves en chemin.
+
+- **`http_server.c` : 1113 -> 840 lignes** apres decoupage en quatre fichiers :
+  `http_page.c` (page + script embarques), `http_etat.c` (table des pots,
+  decision d'action, verrou, JSON du boitier), `http_server.c` (handlers + routes).
+  `http_page_index` / `http_page_script` sont exportes ; `etat_pots`,
+  `etat_nb_pots`, `etat_verrou`, `action_pour`, `recalculer_actions`,
+  `boitier_json` sont declares dans `http_etat.h`.
+  **L'etat reste public** (table + verrou) : une trentaine de sites le lisent
+  champ par champ et aucun test ne couvre les handlers. Le passage a des
+  accesseurs attend des tests ; c'est ecrit dans `http_etat.c` plutot que laisse
+  au hasard.
+- **`embed_taille()` sorti dans `components/arrosage_common/embed.c`** et couvert
+  par 7 tests hote : c'est la fonction qui avait deja casse la page (octet NUL
+  final d'EMBED_TXTFILES, script refuse, interface muette). Elle est desormais
+  pure et testee. **72 tests hote, 0 echec** (65 avant).
+- **Style verifie mecaniquement** : `.clang-format` (4 espaces, accolades
+  attachees, pointeur a droite, 100 colonnes) + `tools/verifier_style.py`
+  (`--dry-run --Werror`) branche dans le pre-vol de publication, et
+  `tools/formater.sh` pour corriger. Test negatif fait : une violation fait
+  echouer le controle, le formateur la repare.
+- **Deux avertissements reels supprimes** (ils etaient noyes dans la sortie de
+  build) : variable `ev` inutilisee dans `mqtt_noeud.c`, fonction morte
+  `etat_connu_du_driver()` dans `wifi_sta.c`. **Les deux firmwares compilent
+  maintenant sans un seul avertissement.**
+
+Verifie apres decoupage, sur la carte : page 21 873 o, `/app.js` 28 843 o (==
+disque), `/api/etat`, `/api/reglages`, `/api/espece?id=3`, journal, POST sans
+code -> 401, `/api/admin` sans geste -> 403, interface rendue avec la mesure
+vivante (94 %, brut 2363, « il y a 3 s »).
+
 - **Installation automatisée depuis la 0.2.5** : bouton « Installer », l'image
   est écrite dans l'autre slot, le boîtier redémarre et confirme son image.
   Vérifié sur la carte (0.2.4 → 0.2.5 écrite sur `ota_1`, redémarrage, journal

@@ -45,9 +45,8 @@ size_t index_chercher(const char *texte, index_resultat_t *dest, size_t max);
  *
  * @return ESP_OK, ESP_ERR_NOT_FOUND (espece inconnue), ESP_FAIL (reseau)
  */
-esp_err_t index_fiche(uint16_t id, uint16_t *seuil_arrosage, uint16_t *seuil_arret,
-                      char *libelle, size_t taille_libelle,
-                      char *profil, size_t taille_profil);
+esp_err_t index_fiche(uint16_t id, uint16_t *seuil_arrosage, uint16_t *seuil_arret, char *libelle,
+                      size_t taille_libelle, char *profil, size_t taille_profil);
 
 /**
  * Fiche brute d'une espece, telle qu'elle est publiee : l'interface recoit le
@@ -73,5 +72,5 @@ void index_invalider(void);
  * Profil de secours, quand il n'y a ni reseau ni espece choisie : de quoi
  * configurer un pot sans jamais laisser l'utilisateur devant une liste vide.
  */
-void index_secours(uint16_t *seuil_arrosage, uint16_t *seuil_arret,
-                   char *libelle, size_t taille_libelle);
+void index_secours(uint16_t *seuil_arrosage, uint16_t *seuil_arret, char *libelle,
+                   size_t taille_libelle);

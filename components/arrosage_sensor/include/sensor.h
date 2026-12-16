@@ -21,15 +21,15 @@
 #define SENSOR_CANAL_MAX 6
 
 /* Nombre d'echantillons par mesure, et espacement entre deux echantillons. */
-#define SENSOR_ECHANTILLONS      32
-#define SENSOR_DELAI_MS           2
+#define SENSOR_ECHANTILLONS 32
+#define SENSOR_DELAI_MS     2
 
 /* Temps de stabilisation apres mise sous tension du capteur.
    50 ms et non 10 : quand l'alimentation est pilotee par un GPIO, toute la
    capacite d'entree doit se charger avant que la premiere conversion soit
    juste. Une lecture trop precoce donne une valeur basse et instable, qu'on
    prendrait a tort pour un sol sec. */
-#define SENSOR_STABILISATION_MS  50
+#define SENSOR_STABILISATION_MS 50
 
 /* Valeurs brutes considerees comme une panne, pas comme une mesure.
  *
@@ -44,13 +44,13 @@
  * la meme tension -- les distinguer demanderait un capteur qui n'existe pas
  * ici. On prefere donc une mesure a 0 % (vrai : le sol est sec) a une fausse
  * panne qui empeche d'arroser. */
-#define SENSOR_SEUIL_HAUT      4050    /* au dessus : sonde debranchee ou saturee */
+#define SENSOR_SEUIL_HAUT 4050 /* au dessus : sonde debranchee ou saturee */
 
 typedef struct {
-    int adc_gpio;      /* broche de signal, doit etre un canal ADC1 (0..6) */
-    int power_gpio;    /* GPIO qui alimente le capteur, -1 pour alimentation permanente */
-    bool inverse;      /* true si la valeur brute MONTE quand le sol s'humidifie */
-    uint16_t cal_sec;  /* valeur brute en milieu sec, mesuree a la calibration */
+    int adc_gpio;        /* broche de signal, doit etre un canal ADC1 (0..6) */
+    int power_gpio;      /* GPIO qui alimente le capteur, -1 pour alimentation permanente */
+    bool inverse;        /* true si la valeur brute MONTE quand le sol s'humidifie */
+    uint16_t cal_sec;    /* valeur brute en milieu sec, mesuree a la calibration */
     uint16_t cal_humide; /* valeur brute en milieu humide */
 } sensor_config_t;
 

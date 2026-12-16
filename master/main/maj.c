@@ -31,11 +31,11 @@ static const char *TAG = "maj";
  *
  * Depuis, on n'analyse plus le JSON du tout : le tag est extrait au fil de
  * l'eau, donc la taille de la reponse n'a plus d'importance. */
-#define REPONSE_MAX  2048
+#define REPONSE_MAX 2048
 
 static char s_reponse[REPONSE_MAX];
-static int  s_reponse_len = 0;
-static char s_version_dispo[24] = {0};    /* seulement si plus recente */
+static int s_reponse_len = 0;
+static char s_version_dispo[24] = {0}; /* seulement si plus recente */
 /* Ce que GitHub publie, que ce soit plus recent ou non. Il faut les deux :
    « aucune release » et « la meme version » ne veulent pas dire la meme chose,
    et l'utilisateur qui installe un kit doit pouvoir voir ce qui existe. */
@@ -80,8 +80,7 @@ static bool s_tag_trouve = false;
 /* Cherche `"tag_name" : "..."` dans ce qui est arrive jusqu'ici. Appele apres
    chaque morceau : le motif peut etre coupe entre deux morceaux, d'ou la
    recherche sur le tampon complet a chaque fois. */
-static void chercher_tag(void)
-{
+static void chercher_tag(void) {
     if (s_tag_trouve) {
         return;
     }
@@ -112,8 +111,7 @@ static void chercher_tag(void)
     s_tag_trouve = true;
 }
 
-static esp_err_t sur_donnees(esp_http_client_event_t *ev)
-{
+static esp_err_t sur_donnees(esp_http_client_event_t *ev) {
     if (ev->event_id == HTTP_EVENT_ON_DATA) {
         int place = REPONSE_MAX - s_reponse_len - 1;
         if (place > 0) {
@@ -131,8 +129,7 @@ static esp_err_t sur_donnees(esp_http_client_event_t *ev)
 /* Cherche "tag_name":"v1.2.3" dans la reponse JSON.
    Evite d'embarquer cJSON dans le maitre pour une seule valeur. */
 
-static bool verifier_une_fois(const char *depot)
-{
+static bool verifier_une_fois(const char *depot) {
     char url[128];
     snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases/latest", depot);
 
@@ -142,15 +139,15 @@ static bool verifier_une_fois(const char *depot)
     s_tag_trouve = false;
 
     esp_http_client_config_t cfg = {
-        .url = url,
-        .event_handler = sur_donnees,
-        .timeout_ms = 10000,
-        /* Le certificat est verifie : sans ca, un faux GitHub pourrait annoncer
-           une version bidon. On ne telecharge pas encore au nom de cette
-           information, mais laisser une porte ouverte pour un numero de version
-           n'apporte rien. Le bundle evite d'embarquer un fichier de racines a
-           la main. */
-        .crt_bundle_attach = esp_crt_bundle_attach,
+            .url = url,
+            .event_handler = sur_donnees,
+            .timeout_ms = 10000,
+            /* Le certificat est verifie : sans ca, un faux GitHub pourrait annoncer
+               une version bidon. On ne telecharge pas encore au nom de cette
+               information, mais laisser une porte ouverte pour un numero de version
+               n'apporte rien. Le bundle evite d'embarquer un fichier de racines a
+               la main. */
+            .crt_bundle_attach = esp_crt_bundle_attach,
     };
 
     esp_http_client_handle_t cli = esp_http_client_init(&cfg);
@@ -217,15 +214,13 @@ static bool verifier_une_fois(const char *depot)
  * heure donnent le meme numero, donc une seule verification, meme si la tache
  * boucle chaque seconde.
  */
-static int64_t creneau_actuel(struct tm *tm_local)
-{
+static int64_t creneau_actuel(struct tm *tm_local) {
     time_t maintenant = time(NULL);
     localtime_r(&maintenant, tm_local);
     return (int64_t)(maintenant / 86400) * 24 + tm_local->tm_hour;
 }
 
-static void tache_maj(void *arg)
-{
+static void tache_maj(void *arg) {
     const char *depot = arg;
     int64_t creneau_fait = -1;
 
@@ -240,15 +235,13 @@ static void tache_maj(void *arg)
             s_image_confirmee = true;
             esp_ota_img_states_t etat;
             const esp_partition_t *courante = esp_ota_get_running_partition();
-            if (courante != NULL &&
-                esp_ota_get_state_partition(courante, &etat) == ESP_OK &&
+            if (courante != NULL && esp_ota_get_state_partition(courante, &etat) == ESP_OK &&
                 etat == ESP_OTA_IMG_PENDING_VERIFY) {
                 esp_err_t e = esp_ota_mark_app_valid_cancel_rollback();
                 if (e == ESP_OK) {
                     journal_noter("mise a jour %s confirmee (reseau ok)", ARROSAGE_VERSION);
                 } else {
-                    journal_noter("confirmation de l'image impossible : %s",
-                                  esp_err_to_name(e));
+                    journal_noter("confirmation de l'image impossible : %s", esp_err_to_name(e));
                 }
             }
         }
@@ -260,7 +253,7 @@ static void tache_maj(void *arg)
 
         if (forcer) {
             verifier_une_fois(depot);
-            creneau_fait = -1;   /* une verite forcee ne compte pas comme creneau */
+            creneau_fait = -1; /* une verite forcee ne compte pas comme creneau */
         } else if (reglages_maj_auto() && horloge_synchronisee()) {
             /* Sans heure fiable, pas de programmation : on ne sait pas quel
                jour on est. Et sans heure, il n'y a pas eu de NTP -- donc pas
@@ -268,8 +261,7 @@ static void tache_maj(void *arg)
             struct tm tm_local;
             int64_t creneau = creneau_actuel(&tm_local);
             bool jour_coche = (reglages_maj_jours() & (1u << tm_local.tm_wday)) != 0;
-            if (jour_coche && tm_local.tm_hour == reglages_maj_heure() &&
-                creneau != creneau_fait) {
+            if (jour_coche && tm_local.tm_hour == reglages_maj_heure() && creneau != creneau_fait) {
                 creneau_fait = creneau;
                 verifier_une_fois(depot);
             }
@@ -278,8 +270,7 @@ static void tache_maj(void *arg)
     }
 }
 
-esp_err_t maj_demarrer(const char *depot)
-{
+esp_err_t maj_demarrer(const char *depot) {
     if (depot == NULL || depot[0] == '\0') {
         return ESP_ERR_INVALID_ARG;
     }
@@ -291,14 +282,12 @@ esp_err_t maj_demarrer(const char *depot)
     return (ok == pdPASS) ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
-void maj_verrouiller_arrosage(bool verrouille, const char *raison)
-{
+void maj_verrouiller_arrosage(bool verrouille, const char *raison) {
     if (s_arrosage_verrouille == verrouille) {
         return;
     }
     s_arrosage_verrouille = verrouille;
-    snprintf(s_verrou_raison, sizeof(s_verrou_raison), "%s",
-             (raison != NULL) ? raison : "");
+    snprintf(s_verrou_raison, sizeof(s_verrou_raison), "%s", (raison != NULL) ? raison : "");
     /* Journalise : si un sol se desseche, on doit pouvoir prouver que la pompe
        etait suspendue par une mise a jour et non par une panne. */
     /* A la levee, la raison ne veut plus rien dire : « arrosage rendu :
@@ -313,36 +302,30 @@ void maj_verrouiller_arrosage(bool verrouille, const char *raison)
              s_verrou_raison[0] ? s_verrou_raison : "-");
 }
 
-bool maj_arrosage_verrouille(void)
-{
+bool maj_arrosage_verrouille(void) {
     return s_arrosage_verrouille;
 }
 
-const char *maj_verrou_raison(void)
-{
+const char *maj_verrou_raison(void) {
     return s_verrou_raison;
 }
 
-const char *maj_version_distante(void)
-{
+const char *maj_version_distante(void) {
     return s_version_distante;
 }
 
-const char *maj_version_disponible(void)
-{
+const char *maj_version_disponible(void) {
     return s_version_dispo[0] ? s_version_dispo : NULL;
 }
 
-int64_t maj_derniere_verification_s(void)
-{
+int64_t maj_derniere_verification_s(void) {
     if (s_derniere_verif_ms == 0) {
-        return -1;   /* jamais verifie */
+        return -1; /* jamais verifie */
     }
     return (esp_timer_get_time() / 1000 - s_derniere_verif_ms) / 1000;
 }
 
-void maj_verifier_maintenant(void)
-{
+void maj_verifier_maintenant(void) {
     s_forcer = true;
 }
 
@@ -352,8 +335,7 @@ void maj_verifier_maintenant(void)
 
 #define TAILLE_URL 200
 
-static void tache_installer(void *arg)
-{
+static void tache_installer(void *arg) {
     (void)arg;
 
     char version[24];
@@ -362,8 +344,7 @@ static void tache_installer(void *arg)
     const char *v = (version[0] == 'v') ? version + 1 : version;
 
     char url[TAILLE_URL];
-    snprintf(url, sizeof(url),
-             "https://github.com/%s/releases/download/%s/drizzle-maitre-%s.bin",
+    snprintf(url, sizeof(url), "https://github.com/%s/releases/download/%s/drizzle-maitre-%s.bin",
              s_depot, version, v);
 
     ESP_LOGI(TAG, "installation de %s : %s", version, url);
@@ -378,22 +359,22 @@ static void tache_installer(void *arg)
        pousser un binaire. La signature d'image (Secure Boot) reste a faire --
        c'est une decision produit, pas un oubli. */
     esp_http_client_config_t http = {
-        .url = url,
-        .crt_bundle_attach = esp_crt_bundle_attach,
-        /* 4096 et pas la valeur par defaut de 512 : GitHub repond par une
-           redirection vers objects.githubusercontent.com dont l'URL signee
-           est longue de plusieurs centaines de caracteres.
-           Attention au piege : « Out of buffer » ne parlait PAS des en-tetes
-           de reponse (buffer_size) mais du tampon de REQUETE (buffer_size_tx),
-           qui sert a reecrire la ligne de commande apres la redirection. Les
-           deux sont necessaires -- et le message, lui, ne dit pas lequel. */
-        .buffer_size = 4096,
-        .buffer_size_tx = 2048,
-        .timeout_ms = 60000,
-        .keep_alive_enable = true,
+            .url = url,
+            .crt_bundle_attach = esp_crt_bundle_attach,
+            /* 4096 et pas la valeur par defaut de 512 : GitHub repond par une
+               redirection vers objects.githubusercontent.com dont l'URL signee
+               est longue de plusieurs centaines de caracteres.
+               Attention au piege : « Out of buffer » ne parlait PAS des en-tetes
+               de reponse (buffer_size) mais du tampon de REQUETE (buffer_size_tx),
+               qui sert a reecrire la ligne de commande apres la redirection. Les
+               deux sont necessaires -- et le message, lui, ne dit pas lequel. */
+            .buffer_size = 4096,
+            .buffer_size_tx = 2048,
+            .timeout_ms = 60000,
+            .keep_alive_enable = true,
     };
     esp_https_ota_config_t cfg = {
-        .http_config = &http,
+            .http_config = &http,
     };
 
     esp_err_t err = esp_https_ota(&cfg);
@@ -406,8 +387,7 @@ static void tache_installer(void *arg)
         esp_restart();
     }
 
-    snprintf(s_erreur_installation, sizeof(s_erreur_installation), "%s",
-             esp_err_to_name(err));
+    snprintf(s_erreur_installation, sizeof(s_erreur_installation), "%s", esp_err_to_name(err));
     ESP_LOGE(TAG, "installation impossible : %s", esp_err_to_name(err));
     journal_noter("installation impossible : %s", esp_err_to_name(err));
     /* Rendre l'arrosage est le seul comportement sur : si l'installation a
@@ -417,8 +397,7 @@ static void tache_installer(void *arg)
     vTaskDelete(NULL);
 }
 
-esp_err_t maj_installer_demarrer(void)
-{
+esp_err_t maj_installer_demarrer(void) {
     if (s_version_dispo[0] == '\0' || s_depot[0] == '\0') {
         return ESP_ERR_INVALID_STATE;
     }
@@ -435,12 +414,10 @@ esp_err_t maj_installer_demarrer(void)
     return ESP_OK;
 }
 
-bool maj_installation_en_cours(void)
-{
+bool maj_installation_en_cours(void) {
     return s_installation_en_cours;
 }
 
-const char *maj_erreur_installation(void)
-{
+const char *maj_erreur_installation(void) {
     return s_erreur_installation;
 }

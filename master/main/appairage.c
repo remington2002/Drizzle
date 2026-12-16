@@ -19,13 +19,11 @@ static const char *TAG = "appairage";
  * defaut pour une operation qui ouvre l'acces a un secret. */
 static int64_t s_fenetre_fin_ms = 0;
 
-static int64_t maintenant_ms(void)
-{
+static int64_t maintenant_ms(void) {
     return esp_timer_get_time() / 1000;
 }
 
-void appairage_ouvrir_fenetre(void)
-{
+void appairage_ouvrir_fenetre(void) {
     s_fenetre_fin_ms = maintenant_ms() + (int64_t)APPAIRAGE_FENETRE_S * 1000;
     ESP_LOGW(TAG, "fenetre d'appairage ouverte %d s : appuyez sur le bouton du pot",
              APPAIRAGE_FENETRE_S);
@@ -34,8 +32,7 @@ void appairage_ouvrir_fenetre(void)
     led_etat(LED_APPAIRAGE);
 }
 
-bool appairage_fenetre_ouverte(void)
-{
+bool appairage_fenetre_ouverte(void) {
     if (s_fenetre_fin_ms == 0) {
         return false;
     }
@@ -48,8 +45,7 @@ bool appairage_fenetre_ouverte(void)
     return true;
 }
 
-int appairage_secondes_restantes(void)
-{
+int appairage_secondes_restantes(void) {
     if (!appairage_fenetre_ouverte()) {
         return 0;
     }
@@ -60,8 +56,7 @@ int appairage_secondes_restantes(void)
 /* Tache de fond : attend un appui LONG sur le bouton du maitre et ouvre la
    fenetre. Appui long et non double : appairer est une action deliberee,
    distincte de « je veux reconfigurer le Wi-Fi ». */
-static void tache_appairage(void *arg)
-{
+static void tache_appairage(void *arg) {
     (void)arg;
     for (;;) {
         /* Attente BORNEE a 2 s, puis on repasse verifier la fenetre.
@@ -78,8 +73,7 @@ static void tache_appairage(void *arg)
     }
 }
 
-esp_err_t appairage_demarrer(void)
-{
+esp_err_t appairage_demarrer(void) {
     /* Pile de 3072 o : la tache ne fait qu'attendre une broche et ecrire une
        variable. Une pile plus grosse gaspillerait de la RAM en permanence pour
        une tache qui ne travaille qu'une fois par installation. */

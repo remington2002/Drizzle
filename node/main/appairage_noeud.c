@@ -19,8 +19,7 @@ static const char *TAG = "appairage";
 static char s_corps[256];
 static size_t s_taille = 0;
 
-static esp_err_t http_evenement(esp_http_client_event_t *ev)
-{
+static esp_err_t http_evenement(esp_http_client_event_t *ev) {
     if (ev->event_id == HTTP_EVENT_ON_DATA && ev->data_len > 0) {
         size_t place = sizeof(s_corps) - 1 - s_taille;
         size_t n = (size_t)ev->data_len < place ? (size_t)ev->data_len : place;
@@ -33,8 +32,7 @@ static esp_err_t http_evenement(esp_http_client_event_t *ev)
 
 /* Appelle le maitre et enregistre les identifiants recus.
  * Retourne vrai si le pot est apparie a la fin de l'appel. */
-static bool tenter_appairage(const char *hote, const char *nom)
-{
+static bool tenter_appairage(const char *hote, const char *nom) {
     char url[96];
     int l = snprintf(url, sizeof(url), "http://%s/appairage", hote);
     if (l <= 0 || l >= (int)sizeof(url)) {
@@ -51,10 +49,10 @@ static bool tenter_appairage(const char *hote, const char *nom)
     s_corps[0] = '\0';
 
     esp_http_client_config_t cfg = {
-        .url = url,
-        .method = HTTP_METHOD_POST,
-        .timeout_ms = 8000,
-        .event_handler = http_evenement,
+            .url = url,
+            .method = HTTP_METHOD_POST,
+            .timeout_ms = 8000,
+            .event_handler = http_evenement,
     };
     esp_http_client_handle_t c = esp_http_client_init(&cfg);
     if (c == NULL) {
@@ -107,8 +105,7 @@ static bool tenter_appairage(const char *hote, const char *nom)
    On redemarre : c'est le seul moyen sur de reprendre la config du client
    sans laisser une connexion a moitie etablie. Un redemarrage de pot coute
    une seconde et ne perd rien (l'arrosage local repart de l'etat NVS). */
-static void tache_appairage(void *arg)
-{
+static void tache_appairage(void *arg) {
     (void)arg;
 
     char nom[PROV_NOM_TAILLE];
@@ -152,8 +149,7 @@ static void tache_appairage(void *arg)
     }
 }
 
-esp_err_t appairage_noeud_demarrer(void)
-{
+esp_err_t appairage_noeud_demarrer(void) {
     if (bouton_init() != ESP_OK) {
         return ESP_FAIL;
     }

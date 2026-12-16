@@ -6,8 +6,7 @@
    C'est la seule partie de la detection de mise a jour qui peut se verifier
    sans reseau ni materiel. */
 
-static long lire_composant(const char **p)
-{
+static long lire_composant(const char **p) {
     const char *s = *p;
     if (*s == '\0' || *s == '.' || *s == '-') {
         return -1;
@@ -23,13 +22,14 @@ static long lire_composant(const char **p)
     return v;
 }
 
-maj_comparaison_t maj_comparer(const char *actuelle, const char *candidate)
-{
+maj_comparaison_t maj_comparer(const char *actuelle, const char *candidate) {
     if (actuelle == NULL || candidate == NULL) {
         return MAJ_INCOMPARABLE;
     }
-    if (*actuelle == 'v' || *actuelle == 'V') actuelle++;
-    if (*candidate == 'v' || *candidate == 'V') candidate++;
+    if (*actuelle == 'v' || *actuelle == 'V')
+        actuelle++;
+    if (*candidate == 'v' || *candidate == 'V')
+        candidate++;
 
     for (int i = 0; i < 3; i++) {
         long a = lire_composant(&actuelle);
@@ -39,14 +39,20 @@ maj_comparaison_t maj_comparer(const char *actuelle, const char *candidate)
         if (a < 0 && c < 0) {
             return MAJ_EGALE;
         }
-        if (a < 0) a = 0;
-        if (c < 0) c = 0;
+        if (a < 0)
+            a = 0;
+        if (c < 0)
+            c = 0;
 
-        if (c > a) return MAJ_PLUS_RECENTE;
-        if (c < a) return MAJ_PLUS_ANCIENNE;
+        if (c > a)
+            return MAJ_PLUS_RECENTE;
+        if (c < a)
+            return MAJ_PLUS_ANCIENNE;
 
-        if (*actuelle == '.') actuelle++;
-        if (*candidate == '.') candidate++;
+        if (*actuelle == '.')
+            actuelle++;
+        if (*candidate == '.')
+            candidate++;
     }
     return MAJ_EGALE;
 }

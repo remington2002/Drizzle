@@ -25,9 +25,8 @@ static TaskHandle_t s_tache = NULL;
    le binaire : ce n'est pas une defense contre un attaquant determine, c'est
    une defense contre le voisin. */
 
-static int verifier_client(const char *client_id, const char *username,
-                           const char *password, int password_len)
-{
+static int verifier_client(const char *client_id, const char *username, const char *password,
+                           int password_len) {
     (void)client_id;
 
     /* PAS de connexion anonyme.
@@ -71,19 +70,18 @@ static int verifier_client(const char *client_id, const char *username,
     return 0;
 }
 
-static void tache_broker(void *arg)
-{
+static void tache_broker(void *arg) {
     (void)arg;
 
     struct mosq_broker_config config = {
-        .host = "0.0.0.0",
-        .port = MQTT_PORT,
-        .tls_cfg = NULL,
-        .handle_connect_cb = verifier_client,
+            .host = "0.0.0.0",
+            .port = MQTT_PORT,
+            .tls_cfg = NULL,
+            .handle_connect_cb = verifier_client,
     };
 
     ESP_LOGI(TAG, "broker MQTT sur le port %d", MQTT_PORT);
-    mosq_broker_run(&config);   /* ne rend jamais la main */
+    mosq_broker_run(&config); /* ne rend jamais la main */
 
     /* Si on arrive ici, le broker s'est arrete : ce n'est pas normal. */
     ESP_LOGE(TAG, "le broker s'est arrete de facon inattendue");
@@ -91,8 +89,7 @@ static void tache_broker(void *arg)
     vTaskDelete(NULL);
 }
 
-esp_err_t broker_demarrer(void)
-{
+esp_err_t broker_demarrer(void) {
     if (s_tache != NULL) {
         return ESP_OK;
     }

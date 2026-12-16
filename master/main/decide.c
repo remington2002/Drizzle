@@ -1,7 +1,6 @@
 #include "decide.h"
 
-action_t decide_action(const pot_config_t *cfg, uint8_t pct, bool maj_due)
-{
+action_t decide_action(const pot_config_t *cfg, uint8_t pct, bool maj_due) {
     /* La mise a jour passe avant tout. On ne veut pas qu'une pompe debite
        pendant qu'on reecrit la flash : le noeud redemarre au milieu du cycle
        et la pompe reste alimentee. */

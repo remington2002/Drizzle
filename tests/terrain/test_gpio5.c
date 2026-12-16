@@ -14,14 +14,13 @@
 #define BROCHE 5
 static const char *TAG = "test_gpio5";
 
-void app_main(void)
-{
+void app_main(void) {
     gpio_config_t g = {
-        .pin_bit_mask = 1ULL << BROCHE,
-        .mode = GPIO_MODE_OUTPUT,
-        .pull_up_en = GPIO_PULLUP_DISABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE,
+            .pin_bit_mask = 1ULL << BROCHE,
+            .mode = GPIO_MODE_OUTPUT,
+            .pull_up_en = GPIO_PULLUP_DISABLE,
+            .pull_down_en = GPIO_PULLDOWN_DISABLE,
+            .intr_type = GPIO_INTR_DISABLE,
     };
     ESP_ERROR_CHECK(gpio_config(&g));
 

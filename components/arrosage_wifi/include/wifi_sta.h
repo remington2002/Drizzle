@@ -12,14 +12,14 @@
  * ils sont lus en NVS a chaque demarrage, jamais compiles dans le binaire.
  */
 
-#define WIFI_STA_TIMEOUT_MS   20000   /* au-dela : on rend la main en echec */
+#define WIFI_STA_TIMEOUT_MS 20000 /* au-dela : on rend la main en echec */
 
 typedef enum {
-    WIFI_STA_CONNECTE = 0,        /* IP obtenue */
-    WIFI_STA_PAS_DE_CONFIG,       /* jamais provisionne */
-    WIFI_STA_MOT_DE_PASSE,        /* identifiants refuses par la box */
-    WIFI_STA_INTROUVABLE,         /* SSID absent de la portee */
-    WIFI_STA_TIMEOUT,             /* ni connecte ni refuse dans le delai */
+    WIFI_STA_CONNECTE = 0,  /* IP obtenue */
+    WIFI_STA_PAS_DE_CONFIG, /* jamais provisionne */
+    WIFI_STA_MOT_DE_PASSE,  /* identifiants refuses par la box */
+    WIFI_STA_INTROUVABLE,   /* SSID absent de la portee */
+    WIFI_STA_TIMEOUT,       /* ni connecte ni refuse dans le delai */
 } wifi_sta_resultat_t;
 
 /**

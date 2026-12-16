@@ -9,14 +9,14 @@
 #define CONFIG_SCHEMA_VERSION 1
 
 /** Bornes de l'intervalle de reveil, en secondes (5 min .. 60 min). */
-#define CONFIG_INTERVALLE_MIN_S 300
-#define CONFIG_INTERVALLE_MAX_S 3600
+#define CONFIG_INTERVALLE_MIN_S    300
+#define CONFIG_INTERVALLE_MAX_S    3600
 #define CONFIG_INTERVALLE_DEFAUT_S 1800
 
 /** Configuration d'un pot : espece, seuils, cadence. En pourcentage 0-100. */
 typedef struct {
-    uint16_t seuil_arrosage;   /* arroser si humidite < seuil_arrosage */
-    uint16_t seuil_arret;      /* arreter des que humidite >= seuil_arret */
+    uint16_t seuil_arrosage; /* arroser si humidite < seuil_arrosage */
+    uint16_t seuil_arret;    /* arreter des que humidite >= seuil_arret */
     uint16_t intervalle_reveil_s;
     /* 16 bits, pas 8 : un catalogue de kit vendu depasse vite 255 especes, et
        un id tronque designerait une AUTRE plante -- donc d'autres seuils. */

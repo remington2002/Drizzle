@@ -37,7 +37,7 @@
 #define APPAIRAGE_FENETRE_S 120
 
 /** Duree de l'appui sur les boutons, en millisecondes. */
-#define APPAIRAGE_APPUI_MS  3000
+#define APPAIRAGE_APPUI_MS 3000
 
 /** Ouvre la fenetre pour APPAIRAGE_FENETRE_S secondes. */
 void appairage_ouvrir_fenetre(void);

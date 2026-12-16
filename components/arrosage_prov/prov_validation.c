@@ -11,8 +11,7 @@
  * logique, le reste est de la plomberie Wi-Fi.
  */
 
-esp_err_t prov_valider(const char *ssid, const char *pass)
-{
+esp_err_t prov_valider(const char *ssid, const char *pass) {
     if (ssid == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -39,4 +38,3 @@ esp_err_t prov_valider(const char *ssid, const char *pass)
     }
     return ESP_OK;
 }
-

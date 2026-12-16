@@ -33,8 +33,7 @@ esp_err_t pots_demarrer(void);
  * quelle plante il porte, sinon l'utilisateur voit un pot configure sans
  * savoir avec quoi.
  */
-esp_err_t pots_enregistrer(const char *nom, const pot_config_t *cfg,
-                           const char *etiquette);
+esp_err_t pots_enregistrer(const char *nom, const pot_config_t *cfg, const char *etiquette);
 
 /** Etiquette enregistree pour un pot. false s'il n'y en a pas. */
 bool pots_etiquette(const char *nom, char *out, size_t taille);

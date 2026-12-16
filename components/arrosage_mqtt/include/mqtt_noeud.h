@@ -13,8 +13,8 @@
  * Le maître adresse est decouvert par mDNS ou fixe dans la configuration.
  */
 
-#define MQTT_UTILISATEUR   "drizzle"
-#define MQTT_PORT_DEFAUT   1883
+#define MQTT_UTILISATEUR "drizzle"
+#define MQTT_PORT_DEFAUT 1883
 
 /* Le mot de passe MQTT n'est PAS compile ici : un #define se lirait avec
    `strings` sur le .bin publie. Le pot le recoit du maitre a l'appairage et
@@ -25,7 +25,7 @@
    Un pot deregle qui publierait en rafale remplirait la memoire du maitre :
    1 s suffit largement pour une humidite de terre, qui ne bouge pas d'un
    pouceme en une seconde. */
-#define MQTT_INTERVALLE_MINI_MS  1000
+#define MQTT_INTERVALLE_MINI_MS 1000
 
 /**
  * Se connecte au broker du maitre et publie les mesures.
@@ -49,8 +49,7 @@ esp_err_t mqtt_noeud_demarrer(const char *hote);
  * @param brut     valeur ADC brute
  * @param arrosage vrai si la pompe tourne
  */
-void mqtt_noeud_publier(int humidite, int brut, int humidite_lissee, int brut_lisse,
-                        bool arrosage);
+void mqtt_noeud_publier(int humidite, int brut, int humidite_lissee, int brut_lisse, bool arrosage);
 
 /** Vrai si la connexion au maitre est etablie. */
 bool mqtt_noeud_connecte(void);
